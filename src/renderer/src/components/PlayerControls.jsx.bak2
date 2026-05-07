@@ -1,0 +1,119 @@
+import { Button } from '@/components/ui/button'
+import { Slider } from '@/components/ui/slider'
+import { Play, Pause, Volume2, VolumeX, Volume1, RotateCcw, X, SkipBack, SkipForward } from 'lucide-react'
+
+function fmt(s) {
+  if (!s || !isFinite(s)) return '0:00'
+  const m = Math.floor(s / 60)
+  const sec = Math.floor(s % 60).toString().padStart(2, '0')
+  return `${m}:${sec}`
+}
+
+export default function PlayerControls({
+  isPlaying, autoRotate, videoName, currentTime, duration,
+  volume, onPlayPause, onToggleAutoRotate, onStop, onVolumeChange, onSeek, visible,
+}) {
+  const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
+  const progress = duration > 0 ? (currentTime / duration) * 100 : 0
+
+  return (
+    <div
+      className={`player-ui ${visible ? 'player-ui--visible' : ''}`}
+      {...(!visible ? { inert: '' } : {})}
+    >
+
+      <div className="player-top">
+        <span className="player-top__name">{videoName ?? ''}</span>
+        <button className="player-close-btn" onClick={onStop} aria-label="Cerrar reproductor">
+          <X size={16} /> Cerrar
+        </button>
+      </div>
+
+      <div className="player-bottom">
+        <div className="player-seek">
+          <Slider
+            min={0} max={100} step={0.1}
+            value={[progress]}
+            onValueChange={([v]) => onSeek?.(v / 100 * duration)}
+            disabled={duration === 0}
+            aria-label="Progreso del vídeo"
+          />
+        </div>
+
+        <div className="player-bottom__row">
+          <div className="player-bottom__left">
+            <Button
+              variant="ghost" size="icon"
+              className="player-btn player-btn--sm text-white hover:bg-white/20"
+              onClick={() => onSeek?.(Math.max(0, currentTime - 10))}
+              aria-label="Retroceder 10 segundos"
+            >
+              <span className="player-btn__skip-wrap">
+                <SkipBack className="h-4 w-4" />
+                <span className="player-btn__skip-label">10</span>
+              </span>
+            </Button>
+
+            <Button
+              variant="ghost" size="icon"
+              className="player-btn player-btn--primary text-white hover:bg-white/20"
+              onClick={onPlayPause}
+              aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
+            >
+              {isPlaying ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6" />}
+            </Button>
+
+            <Button
+              variant="ghost" size="icon"
+              className="player-btn player-btn--sm text-white hover:bg-white/20"
+              onClick={() => onSeek?.(Math.min(duration, currentTime + 10))}
+              aria-label="Avanzar 10 segundos"
+            >
+              <span className="player-btn__skip-wrap">
+                <SkipForward className="h-4 w-4" />
+                <span className="player-btn__skip-label">10</span>
+              </span>
+            </Button>
+
+            {duration > 0 && (
+              <span className="player-time">{fmt(currentTime)} / {fmt(duration)}</span>
+            )}
+          </div>
+
+          <div className="player-bottom__right">
+            <div className="player-volume">
+              <Button
+                variant="ghost" size="icon"
+                className="player-btn player-btn--sm text-white hover:bg-white/20"
+                onClick={() => onVolumeChange(volume === 0 ? 1 : 0)}
+                aria-label={volume === 0 ? 'Activar sonido' : 'Silenciar'}
+              >
+                <VolumeIcon className="h-4 w-4" />
+              </Button>
+              <div className="volume-slider">
+                <Slider
+                  className="w-28"
+                  min={0} max={1} step={0.02}
+                  value={[volume]}
+                  onValueChange={([v]) => onVolumeChange(v)}
+                  aria-label="Volumen"
+                />
+              </div>
+            </div>
+
+            <Button
+              variant="ghost" size="icon"
+              className={`player-btn player-btn--sm hover:bg-white/20 ${autoRotate ? 'player-btn--active' : 'text-white/50'}`}
+              onClick={onToggleAutoRotate}
+              aria-label={autoRotate ? 'Desactivar rotación automática' : 'Activar rotación automática'}
+              aria-pressed={autoRotate}
+            >
+              <RotateCcw className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  )
+}

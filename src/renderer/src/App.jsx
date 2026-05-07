@@ -1,0 +1,238 @@
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { CATEGORIES } from './categories'
+import TopBar         from './components/TopBar'
+import CategoryGrid   from './components/CategoryGrid'
+import NavGrid        from './components/NavGrid'
+import VideoGrid      from './components/VideoGrid'
+import DownloadedList from './components/DownloadedList'
+import VideoPlayer360 from './components/VideoPlayer360'
+import PlayerControls from './components/PlayerControls'
+import LoginScreen    from './components/LoginScreen'
+import { Button } from '@/components/ui/button'
+
+function loadFavorites() {
+  try { return JSON.parse(localStorage.getItem('oroi-favorites') || '{}') }
+  catch { return {} }
+}
+
+function norm(s) {
+  return (s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+}
+function findLocal(name, nodes = CATEGORIES) {
+  for (const n of nodes) {
+    if (norm(n.name) === norm(name)) return n
+    if (n.children) { const f = findLocal(name, n.children); if (f) return f }
+  }
+  return null
+}
+
+export default function App() {
+  const [user,           setUser]           = useState(null)
+  const [streamPort,     setStreamPort]     = useState(null)
+  const [navStack,       setNavStack]       = useState([])
+  const categories = CATEGORIES
+  const [showDownloaded, setShowDownloaded] = useState(false)
+  const [currentVideo,   setCurrentVideo]   = useState(null)
+  const [isPlaying,      setIsPlaying]      = useState(false)
+  const [autoRotate,     setAutoRotate]     = useState(true)
+  const [confirmStop,    setConfirmStop]    = useState(false)
+  const [videoTime,      setVideoTime]      = useState({ currentTime: 0, duration: 0 })
+  const [favorites,      setFavorites]      = useState(loadFavorites)
+  const [showControls,   setShowControls]   = useState(false)
+  const [volume,         setVolume]         = useState(1)
+  const controlsTimer = useRef(null)
+  const playerRef     = useRef(null)
+
+  const handlePlayerClick = useCallback(() => {
+    setShowControls(true)
+    clearTimeout(controlsTimer.current)
+    controlsTimer.current = setTimeout(() => setShowControls(false), 3000)
+  }, [])
+
+  useEffect(() => {
+    window.oRoi.getStreamPort().then(setStreamPort)
+  }, [])
+
+  function toggleFavorite(id) {
+    setFavorites(prev => {
+      const next = { ...prev, [id]: !prev[id] }
+      localStorage.setItem('oroi-favorites', JSON.stringify(next))
+      return next
+    })
+  }
+
+  async function navigate(node) {
+    let enriched = { ...node }
+    if (node.level === true && !enriched.children?.length) {
+      try {
+        const raw = await window.oRoi.apiGetSubcategories(node.id)
+        const children = raw.map(c => {
+          const local = findLocal(c.name)
+          return { ...c, flag: local?.flag ?? c.flag, icon: local?.icon ?? c.icon }
+        })
+        enriched.children = children
+      } catch (e) {
+        console.warn('Fallback API failed, using static if available')
+      }
+    }
+    setNavStack(prev => [...prev, enriched])
+    setShowDownloaded(false)
+  }
+
+  function goBack() {
+    if (showDownloaded) { setShowDownloaded(false); return }
+    setNavStack(prev => prev.slice(0, -1))
+  }
+
+  function goHome() {
+    setNavStack([])
+    setShowDownloaded(false)
+  }
+
+  function openDownloaded() {
+    setShowDownloaded(true)
+    setNavStack([])
+  }
+
+  function playVideo(video) {
+    if (!video.path || !streamPort) return
+    const url = `http://127.0.0.1:${streamPort}/stream?path=${encodeURIComponent(video.path)}`
+    setCurrentVideo({ ...video, url })
+    setIsPlaying(true)
+    setAutoRotate(false)
+    setShowControls(false)
+  }
+
+  function handleStop() {
+    if (isPlaying) { setConfirmStop(true); return }
+    doStop()
+  }
+
+  function doStop() {
+    setConfirmStop(false)
+    setIsPlaying(false)
+    setCurrentVideo(null)
+  }
+
+  function handleLogin(userData) {
+    setUser(userData)
+  }
+
+  if (!user) {
+    return <LoginScreen onLogin={handleLogin} />
+  }
+
+  const isInPlayer  = currentVideo !== null
+  const currentNode = navStack.length > 0 ? navStack[navStack.length - 1] : null
+
+  const sharedGridProps = {
+    favorites,
+    onToggleFavorite: toggleFavorite,
+    onBack:           goBack,
+    onDownloaded:     openDownloaded,
+  }
+
+  const videoUrl = currentVideo?.url ?? null
+
+  return (
+    <div className="app">
+
+      {/* TopBar solo en la vista "Descargados" */}
+      {!isInPlayer && showDownloaded && (
+        <TopBar
+          view="downloaded"
+          canGoBack
+          onHome={goHome}
+          onBack={goBack}
+          onDownloaded={openDownloaded}
+          breadcrumb={[]}
+        />
+      )}
+
+      {/* Home — grid de categorías */}
+      {!isInPlayer && !showDownloaded && navStack.length === 0 && (
+        <CategoryGrid
+          categories={categories}
+          onSelect={navigate}
+          {...sharedGridProps}
+        />
+      )}
+
+      {/* Nivel intermedio — subcategorías */}
+      {!isInPlayer && !showDownloaded && currentNode?.children?.length > 0 && (
+        <NavGrid
+          items={currentNode.children}
+          onSelect={navigate}
+          onHome={goHome}
+          {...sharedGridProps}
+        />
+      )}
+
+      {/* Nivel hoja — vídeos */}
+      {!isInPlayer && !showDownloaded && currentNode && !currentNode.children?.length && currentNode.video_count > 0 && (
+        <VideoGrid
+          categoryId={currentNode.id}
+          videos={currentNode.videos?.length ? currentNode.videos : undefined}
+          onPlay={playVideo}
+          onHome={goHome}
+          {...sharedGridProps}
+        />
+      )}
+      {!isInPlayer && !showDownloaded && currentNode && !currentNode.children?.length && currentNode.video_count === 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '400px', color: 'var(--color-dim)' }}>
+          Sin vídeos
+        </div>
+      )}
+
+      {/* Descargados */}
+      {!isInPlayer && showDownloaded && (
+        <DownloadedList onPlay={playVideo} />
+      )}
+
+      {/* Reproductor 360° */}
+      {isInPlayer && videoUrl && (
+        <>
+          <VideoPlayer360
+            ref={playerRef}
+            url={videoUrl}
+            isPlaying={isPlaying}
+            autoRotate={autoRotate}
+            volume={volume}
+            onTimeUpdate={setVideoTime}
+            onPlayerClick={handlePlayerClick}
+          />
+          <PlayerControls
+            isPlaying={isPlaying}
+            autoRotate={autoRotate}
+            volume={volume}
+            videoName={currentVideo?.name}
+            currentTime={videoTime.currentTime}
+            duration={videoTime.duration}
+            onPlayPause={() => setIsPlaying(p => !p)}
+            onToggleAutoRotate={() => setAutoRotate(r => !r)}
+            onVolumeChange={setVolume}
+            onSeek={t => playerRef.current?.seekTo(t)}
+            onStop={handleStop}
+            visible={showControls}
+          />
+        </>
+      )}
+
+      {confirmStop && (
+        <div className="stop-overlay" onClick={() => setConfirmStop(false)}>
+          <div className="stop-dialog" onClick={e => e.stopPropagation()}>
+            <p className="stop-dialog__title">¿Salir del vídeo?</p>
+            <div className="stop-dialog__actions">
+              <button className="stop-btn stop-btn--cancel" onClick={() => setConfirmStop(false)}>
+                Continuar
+              </button>
+              <button className="stop-btn stop-btn--confirm" onClick={doStop}>
+                Salir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
