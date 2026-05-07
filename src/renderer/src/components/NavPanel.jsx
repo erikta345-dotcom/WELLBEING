@@ -1,0 +1,39 @@
+const iconBtnCls = 'flex items-center justify-center w-11 h-11 rounded-full bg-white/[0.07] border border-white/[0.14] text-white/55 cursor-pointer transition-all hover:bg-[rgba(56,196,216,0.12)] hover:border-[rgba(56,196,216,0.40)] hover:text-[#38c4d8] hover:shadow-[0_0_12px_rgba(56,196,216,0.15)] focus-visible:ring-2 focus-visible:ring-[#38c4d8]'
+
+export default function NavPanel({ canGoBack, onBack, onDownloaded, children, footer }) {
+  return (
+    <main className="nav-screen">
+
+      <div className="flex items-center justify-between w-[min(calc(100vw-32px),1300px)] px-6 sm:px-12">
+        {canGoBack
+          ? <button
+              className="flex items-center gap-[7px] text-[15px] font-semibold text-white/55 bg-transparent border-none rounded-full px-[14px] py-2 cursor-pointer tracking-wide transition-colors hover:text-white hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-[#38c4d8]"
+              onClick={onBack}
+            >← Volver</button>
+          : <div />
+        }
+        <span
+          className="text-[22px] font-extrabold tracking-[0.04em] select-none text-white/90"
+          style={{ textShadow: '0 0 24px rgba(56,196,216,0.35)' }}
+        >
+          oRoi <span className="text-[#38c4d8] font-black">360°</span>
+        </span>
+        <div className="flex gap-2">
+          <button className={iconBtnCls} onClick={onDownloaded} title="Mis vídeos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+              <path d="M12 3v13M6 11l6 6 6-6"/>
+              <path d="M3 19h18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div className="nav-panel">
+        {children}
+      </div>
+
+      {footer && <div className="nav-footer">{footer}</div>}
+
+    </main>
+  )
+}

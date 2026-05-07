@@ -1,0 +1,117 @@
+import { Slider } from '@/components/ui/slider'
+import { Play, Pause, Volume2, VolumeX, Volume1, RotateCcw, X, SkipBack, SkipForward } from 'lucide-react'
+
+function fmt(s) {
+  if (!s || !isFinite(s)) return '0:00'
+  const m = Math.floor(s / 60)
+  const sec = Math.floor(s % 60).toString().padStart(2, '0')
+  return `${m}:${sec}`
+}
+
+const btnBase = 'flex items-center justify-center rounded-full border cursor-pointer transition-all duration-150 active:scale-90 focus-visible:outline-2 focus-visible:outline-[#38c4d8] focus-visible:outline-offset-2 backdrop-blur-[8px]'
+const btnSm   = `${btnBase} w-11 h-11 bg-white/[0.10] border-white/[0.22] text-white hover:bg-[rgba(56,196,216,0.18)] hover:border-[rgba(56,196,216,0.45)] hover:text-[#38c4d8] hover:shadow-[0_0_14px_rgba(56,196,216,0.20)]`
+const btnLg   = `${btnBase} w-[62px] h-[62px] bg-white/[0.16] border-white/[0.38] text-white hover:bg-[rgba(56,196,216,0.22)] hover:border-[rgba(56,196,216,0.65)] hover:shadow-[0_0_28px_rgba(56,196,216,0.28)] hover:text-[#38c4d8]`
+
+export default function PlayerControls({
+  isPlaying, autoRotate, videoName, currentTime, duration,
+  volume, onPlayPause, onToggleAutoRotate, onStop, onVolumeChange, onSeek, visible,
+}) {
+  const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
+  const progress = duration > 0 ? (currentTime / duration) * 100 : 0
+
+  return (
+    <div
+      className={`player-ui ${visible ? 'player-ui--visible' : ''}`}
+      {...(!visible ? { inert: '' } : {})}
+    >
+
+      <div className="player-top">
+        <span className="player-top__name">{videoName ?? ''}</span>
+        <button
+          className="flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold text-white/60 bg-white/[0.08] border border-white/[0.16] rounded-full cursor-pointer transition-all hover:bg-[rgba(192,57,43,0.18)] hover:border-[rgba(192,57,43,0.45)] hover:text-[#e05555]"
+          onClick={onStop}
+          aria-label="Cerrar reproductor"
+        >
+          <X size={13} /> Cerrar
+        </button>
+      </div>
+
+      <div className="player-bottom">
+        <div className="player-seek">
+          <Slider
+            min={0} max={100} step={0.1}
+            value={[progress]}
+            onValueChange={([v]) => onSeek?.(v / 100 * duration)}
+            disabled={duration === 0}
+            aria-label="Progreso del vídeo"
+          />
+        </div>
+
+        <div className="player-bottom__row">
+          <div className="player-bottom__left">
+
+            {/* Skip back */}
+            <button
+              className={btnSm}
+              onClick={() => onSeek?.(Math.max(0, currentTime - 10))}
+              aria-label="Retroceder 10 segundos"
+            >
+              <span className="flex flex-col items-center gap-px leading-none">
+                <SkipBack className="w-4 h-4" />
+                <span className="text-[9px] font-bold tracking-[0.06em] text-[rgba(56,196,216,0.90)]">10</span>
+              </span>
+            </button>
+
+            {/* Play / Pause */}
+            <button
+              className={btnLg}
+              onClick={onPlayPause}
+              aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
+            >
+              {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
+            </button>
+
+            {/* Skip forward */}
+            <button
+              className={btnSm}
+              onClick={() => onSeek?.(Math.min(duration, currentTime + 10))}
+              aria-label="Avanzar 10 segundos"
+            >
+              <span className="flex flex-col items-center gap-px leading-none">
+                <SkipForward className="w-4 h-4" />
+                <span className="text-[9px] font-bold tracking-[0.06em] text-[rgba(56,196,216,0.90)]">10</span>
+              </span>
+            </button>
+
+            {duration > 0 && (
+              <span className="player-time">{fmt(currentTime)} / {fmt(duration)}</span>
+            )}
+          </div>
+
+          <div className="player-bottom__right">
+            <div className="player-volume">
+              <button
+                className={btnSm}
+                onClick={() => onVolumeChange(volume === 0 ? 1 : 0)}
+                aria-label={volume === 0 ? 'Activar sonido' : 'Silenciar'}
+              >
+                <VolumeIcon className="w-4 h-4" />
+              </button>
+              <div className="volume-slider">
+                <Slider
+                  className="w-28"
+                  min={0} max={1} step={0.02}
+                  value={[volume]}
+                  onValueChange={([v]) => onVolumeChange(v)}
+                  aria-label="Volumen"
+                />
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  )
+}

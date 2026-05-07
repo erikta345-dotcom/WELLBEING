@@ -1,0 +1,203 @@
+import { useState, useEffect } from 'react'
+import NavPanel from './NavPanel'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { cdnUrl } from '@/lib/utils'
+
+const PAGE_SIZE = 9
+
+function sanitizeName(name) {
+  return (name ?? '').replace(/[^\w\s-]/g, '').replace(/\s+/g, '_').trim().slice(0, 80) || 'video'
+}
+
+export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHome, onBack, onDownloaded }) {
+  const [videos,        setVideos]        = useState(videosProp ?? [])
+  const [page,          setPage]          = useState(0)
+  const [loading,       setLoading]       = useState(!videosProp)
+  const [downloadedMap, setDownloadedMap] = useState({})
+  const [downloading,   setDownloading]   = useState({})
+
+  const totalPages    = Math.ceil(videos.length / PAGE_SIZE)
+  const visibleVideos = videos.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+
+  useEffect(() => {
+    window.oRoi.listAllDownloaded().then(list => {
+      const map = {}
+      for (const d of list) map[d.id] = d.path
+      setDownloadedMap(map)
+    })
+  }, [])
+
+  useEffect(() => {
+    const cleanup = window.oRoi.onDownloadProgress(({ videoId, progress }) => {
+      setDownloading(prev => ({ ...prev, [videoId]: progress }))
+    })
+    return cleanup
+  }, [])
+
+  useEffect(() => {
+    if (videosProp) {
+      setVideos(videosProp)
+      setPage(0)
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setPage(0)
+    window.oRoi.apiGetVideos(categoryId).then(list => {
+      setVideos(list ?? [])
+      setLoading(false)
+    }).catch(() => {
+      setVideos([])
+      setLoading(false)
+    })
+  }, [categoryId, videosProp])
+
+  async function handleDownload(v) {
+    const videoUrl = v.url ?? cdnUrl(v.video_path)
+    if (!videoUrl) return
+    setDownloading(prev => ({ ...prev, [v.id]: 0 }))
+    try {
+      const result = await window.oRoi.downloadVideo({
+        url:       videoUrl,
+        categoryId,
+        videoId:   v.id,
+        videoName: v.name,
+      })
+      if (result?.ok) {
+        const key = `${sanitizeName(v.name)}.oroi`
+        setDownloadedMap(prev => ({ ...prev, [key]: result.path }))
+      } else if (!result?.cancelled) {
+        console.error('[VideoGrid] download failed:', result?.error)
+      }
+    } finally {
+      setDownloading(prev => { const next = { ...prev }; delete next[v.id]; return next })
+    }
+  }
+
+  async function handleCancel(v) {
+    await window.oRoi.cancelDownload(v.id)
+    setDownloading(prev => { const next = { ...prev }; delete next[v.id]; return next })
+  }
+
+  const homeBtn = (
+    <button
+      className="flex items-center justify-center w-14 h-14 rounded-full bg-white/[0.06] border border-white/[0.12] text-white/70 cursor-pointer transition-all hover:bg-[rgba(56,196,216,0.12)] hover:border-[rgba(56,196,216,0.40)] hover:text-[#38c4d8] hover:shadow-[0_0_14px_rgba(56,196,216,0.16)] focus-visible:ring-2 focus-visible:ring-[#38c4d8]"
+      onClick={onHome}
+      aria-label="Inicio"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+        <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/>
+        <path d="M9 21V12h6v9"/>
+      </svg>
+    </button>
+  )
+
+  if (loading) {
+    return (
+      <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} footer={homeBtn}>
+        <div className="nav-panel__grid-wrap nav-panel__grid-wrap--scroll" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
+          <span style={{ color: 'var(--color-dim)', fontSize: 'var(--font-size-lg)' }}>Cargando…</span>
+        </div>
+      </NavPanel>
+    )
+  }
+
+  if (videos.length === 0) {
+    return (
+      <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} footer={homeBtn}>
+        <div className="nav-panel__grid-wrap nav-panel__grid-wrap--scroll" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
+          <span style={{ color: 'var(--color-dim)', fontSize: 'var(--font-size-lg)' }}>Sin vídeos todavía</span>
+        </div>
+      </NavPanel>
+    )
+  }
+
+  return (
+    <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} footer={
+      <>
+        <Button variant="ghost" className={`nav-arrow ${page === 0 ? 'nav-arrow--hidden' : ''}`} onClick={() => setPage(p => Math.max(0, p - 1))} aria-label="Anterior">
+          ‹
+        </Button>
+        {homeBtn}
+        <Button variant="ghost" className={`nav-arrow ${page === totalPages - 1 ? 'nav-arrow--hidden' : ''}`} onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} aria-label="Siguiente">
+          ›
+        </Button>
+      </>
+    }>
+      <div className="nav-panel__grid-wrap nav-panel__grid-wrap--scroll">
+        <div className="nav-grid video-grid">
+          {visibleVideos.map(v => {
+            const filenameKey  = `${sanitizeName(v.name)}.oroi`
+            const localPath    = downloadedMap[filenameKey]
+            const isDownloaded = Boolean(localPath)
+            const progress     = downloading[v.id]
+            const isDownloading = progress !== undefined
+
+            return (
+              <Card
+                key={v.id}
+                className="nav-card group border-0 rounded-none bg-transparent cursor-pointer relative overflow-hidden p-0"
+                onClick={() => {
+                  if (isDownloaded) onPlay({ ...v, path: localPath })
+                  else if (!isDownloading) handleDownload(v)
+                }}
+                role="button"
+                tabIndex={0}
+                onKeyDown={e => {
+                  if (e.key !== 'Enter') return
+                  if (isDownloaded) onPlay({ ...v, path: localPath })
+                  else if (!isDownloading) handleDownload(v)
+                }}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-[#0e1a28] to-[#060d16]" />
+                {v.thumbnail && (
+                  <img src={cdnUrl(v.thumbnail)} alt="" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onError={e => { e.target.style.display = 'none' }} />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-transparent to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/95 via-black/50 to-transparent" />
+
+                <div className="video-card-play-indicator absolute inset-0 flex flex-col items-center justify-center z-[5] gap-2">
+                  {isDownloading ? (
+                    <>
+                      <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid rgba(56,196,216,0.25)', borderTopColor: '#38c4d8', animation: 'spin 0.8s linear infinite' }} />
+                      <span style={{ fontSize: 13, fontWeight: 700, color: '#38c4d8' }}>{progress}%</span>
+                      <button
+                        style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer' }}
+                        onClick={e => { e.stopPropagation(); handleCancel(v) }}
+                      >
+                        Cancelar
+                      </button>
+                    </>
+                  ) : isDownloaded ? (
+                    <div className="video-card-play-btn">▶</div>
+                  ) : (
+                    <div className="video-card-play-btn" style={{ fontSize: 22 }}>⬇</div>
+                  )}
+                </div>
+
+                {v.duration && (
+                  <span className="absolute bottom-3 right-3 z-10 text-[11px] font-bold text-white/90 bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded-full">
+                    {typeof v.duration === 'string' ? v.duration : formatDuration(v.duration)}
+                  </span>
+                )}
+                <div className="absolute inset-x-0 bottom-0 z-10 flex items-end px-4 pb-3 pt-8">
+                  <span className="text-[15px] font-semibold leading-snug text-white drop-shadow-lg line-clamp-2 tracking-wide">
+                    {v.name}
+                  </span>
+                </div>
+              </Card>
+            )
+          })}
+        </div>
+      </div>
+    </NavPanel>
+  )
+}
+
+function formatDuration(seconds) {
+  if (!seconds) return ''
+  const m = Math.floor(seconds / 60)
+  const s = Math.floor(seconds % 60).toString().padStart(2, '0')
+  return `${m}:${s}`
+}

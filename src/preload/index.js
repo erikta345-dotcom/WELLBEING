@@ -1,0 +1,21 @@
+import { contextBridge, ipcRenderer } from 'electron'
+
+contextBridge.exposeInMainWorld('oRoi', {
+  getStreamPort:       ()           => ipcRenderer.invoke('get-stream-port'),
+  getMediaFolder:      ()           => ipcRenderer.invoke('get-media-folder'),
+  getApiBase:          ()           => ipcRenderer.invoke('get-api-base'),
+  listAllDownloaded:   ()           => ipcRenderer.invoke('list-all-downloaded'),
+  deleteDownloaded:    (path)       => ipcRenderer.invoke('delete-downloaded', path),
+  apiGetCategories:    ()           => ipcRenderer.invoke('api-get-categories'),
+  apiGetSubcategories: (levelId)    => ipcRenderer.invoke('api-get-subcategories', levelId),
+  apiGetVideos:        (categoryId) => ipcRenderer.invoke('api-get-videos', categoryId),
+  s3GetUrl:            (key)        => ipcRenderer.invoke('s3-get-url', key),
+  downloadVideo:       (params)     => ipcRenderer.invoke('download-video', params),
+  cancelDownload:      (videoId)    => ipcRenderer.invoke('abort-download', videoId),
+  onDownloadProgress:  (cb)         => {
+    const handler = (_, data) => cb(data)
+    ipcRenderer.on('download-progress', handler)
+    return () => ipcRenderer.removeListener('download-progress', handler)
+  },
+  login:               (creds)      => ipcRenderer.invoke('api-login', creds),
+})
