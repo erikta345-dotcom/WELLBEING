@@ -96,12 +96,16 @@ export function createStreamServer() {
           res.setHeader('Content-Length', end - start + 1)
           res.writeHead(206)
           if (req.method === 'HEAD') { res.end(); return }
-          fs.createReadStream(filePath, { start: PREFIX_LEN + start, end: PREFIX_LEN + end }).pipe(res)
+          const rs = fs.createReadStream(filePath, { start: PREFIX_LEN + start, end: PREFIX_LEN + end })
+          res.on('close', () => rs.destroy())
+          rs.pipe(res)
         } else {
           res.setHeader('Content-Length', plainSize)
           res.writeHead(200)
           if (req.method === 'HEAD') { res.end(); return }
-          fs.createReadStream(filePath, { start: PREFIX_LEN }).pipe(res)
+          const rs = fs.createReadStream(filePath, { start: PREFIX_LEN })
+          res.on('close', () => rs.destroy())
+          rs.pipe(res)
         }
         return
       }
