@@ -130,65 +130,6 @@ function sanitizeName(name) {
 
 const downloadAborts = new Map()
 
-const CHUNK_COUNT = 4
-
-async function fetchChunk(url, fh, start, end, signal, onProgress) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
-    if (attempt > 0) await new Promise(r => setTimeout(r, 500))
-    try {
-      const resp = await fetch(url, { headers: { Range: `bytes=${start}-${end}` }, signal })
-      if (!resp.ok && resp.status !== 206) throw new Error(`HTTP ${resp.status}`)
-      const reader = resp.body.getReader()
-      let pos = start
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-        await fh.write(value, 0, value.length, OROI_PREFIX.length + pos)
-        pos += value.length
-        onProgress(value.length)
-      }
-      return
-    } catch (e) {
-      if (e.name === 'AbortError') throw e
-      if (attempt === 2) throw e
-    }
-  }
-}
-
-async function downloadChunked(url, destPath, videoId, event, userSignal) {
-  const head = await fetch(url, { method: 'HEAD', signal: userSignal })
-  if (!head.ok) return { ok: false, error: `HTTP ${head.status}` }
-  const totalSize = parseInt(head.headers.get('content-length') ?? '0', 10)
-  if (!totalSize) return null  // server won't tell us size — fall back to single-stream
-
-  const localCtrl = new AbortController()
-  userSignal.addEventListener('abort', () => localCtrl.abort(), { once: true })
-
-  const fh = await open(destPath, 'w')
-  try {
-    const chunkSize = Math.ceil(totalSize / CHUNK_COUNT)
-    let downloaded = 0
-
-    await Promise.all(
-      Array.from({ length: CHUNK_COUNT }, (_, i) => {
-        const start = i * chunkSize
-        const end   = Math.min(start + chunkSize - 1, totalSize - 1)
-        return fetchChunk(url, fh, start, end, localCtrl.signal, bytes => {
-          downloaded += bytes
-          event.sender.send('download-progress', {
-            videoId,
-            progress: Math.round((downloaded / totalSize) * 100),
-          })
-        }).catch(err => { localCtrl.abort(); throw err })
-      })
-    )
-    return { ok: true, path: destPath }
-  } finally {
-    await fh.close()
-  }
-}
-
 const S3_BUCKET = 'wellbeing-pc-demo'
 const S3_REGION = 'eu-west-3'
 const s3Client  = new S3Client({
@@ -299,12 +240,12 @@ ipcMain.handle('download-video', async (event, { url, categoryId, videoId, video
   const destPath = join(destDir, `${sanitizeName(videoName ?? String(videoId))}.oroi`)
 
   try {
-    const result = await downloadChunked(url, destPath, videoId, event, controller.signal)
-    if (result) return result
+    const head = await fetch(url, { method: 'HEAD', signal: controller.signal })
+    const totalBytes = head.ok ? parseInt(head.headers.get('content-length') ?? '0', 10) : 0
 
-    // Fallback: server didn't send Content-Length — single stream
     const resp = await fetch(url, { signal: controller.signal })
     if (!resp.ok) return { ok: false, error: `HTTP ${resp.status}` }
+
     const fh = await open(destPath, 'w')
     try {
       const reader = resp.body.getReader()
@@ -314,6 +255,13 @@ ipcMain.handle('download-video', async (event, { url, categoryId, videoId, video
         if (done) break
         await fh.write(value, 0, value.length, pos)
         pos += value.length
+        event.sender.send('download-progress', {
+          videoId,
+          progress:     totalBytes > 0 ? Math.round((pos / totalBytes) * 100) : -1,
+          bytesWritten: pos,
+          totalBytes,
+          path:         destPath,
+        })
       }
       return { ok: true, path: destPath }
     } finally {
