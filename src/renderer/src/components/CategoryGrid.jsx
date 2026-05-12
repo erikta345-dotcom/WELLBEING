@@ -5,8 +5,10 @@ import { Card } from '@/components/ui/card'
 import { cdnUrl } from '@/lib/utils'
 
 const PAGE_SIZE = 6
+const EMPTY_CATEGORIES = []
+const EMPTY_FAVORITES = {}
 
-export default function CategoryGrid({ categories = [], onSelect, favorites = {}, onToggleFavorite, onDownloaded, onLogout }) {
+export default function CategoryGrid({ categories = EMPTY_CATEGORIES, onSelect, favorites = EMPTY_FAVORITES, onToggleFavorite, onDownloaded, onLogout }) {
   const [page, setPage] = useState(0)
   const totalPages = Math.ceil(categories.length / PAGE_SIZE)
   const visible = categories.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)

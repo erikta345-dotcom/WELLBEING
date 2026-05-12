@@ -162,7 +162,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
                       <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid rgba(56,196,216,0.25)', borderTopColor: '#38c4d8', animation: 'spin 0.8s linear infinite' }} />
                       <span style={{ fontSize: 13, fontWeight: 700, color: '#38c4d8' }}>{dlProgress >= 0 ? `${dlProgress}%` : '…'}</span>
                       <button
-                        style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer' }}
+                        style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer' }}
                         onClick={e => { e.stopPropagation(); handleCancel(v) }}
                       >
                         Cancelar

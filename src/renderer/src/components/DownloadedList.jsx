@@ -123,8 +123,8 @@ export default function DownloadedList({ onPlay }) {
       </div>
 
       {confirmV && (
-        <div className="stop-overlay" onClick={() => setConfirmV(null)}>
-          <div className="stop-dialog" onClick={e => e.stopPropagation()}>
+        <div className="stop-overlay" role="presentation" onClick={() => setConfirmV(null)} onKeyDown={e => { if (e.key === 'Escape') setConfirmV(null) }}>
+          <div className="stop-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <p className="stop-dialog__title">¿Eliminar vídeo?</p>
             <p className="stop-dialog__sub">{confirmV.name}</p>
             <div className="stop-dialog__actions">

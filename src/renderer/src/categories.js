@@ -39,4 +39,8 @@ if (placesLevel) {
   });
 }
 
-export const CATEGORIES = sourcePlaylists.map(parseNode).filter(cat => cat && cat.name);
+export const CATEGORIES = sourcePlaylists.reduce((acc, item) => {
+  const cat = parseNode(item)
+  if (cat && cat.name) acc.push(cat)
+  return acc
+}, [])

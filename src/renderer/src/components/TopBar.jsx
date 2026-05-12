@@ -1,4 +1,6 @@
-export default function TopBar({ view, canGoBack, onHome, onBack, onDownloaded, breadcrumb = [] }) {
+const EMPTY_BREADCRUMB = []
+
+export default function TopBar({ view, canGoBack, onHome, onBack, onDownloaded, breadcrumb = EMPTY_BREADCRUMB }) {
   const iconBtn = (active) =>
     `flex items-center gap-[7px] text-[13px] font-semibold rounded-full px-4 py-2 border cursor-pointer tracking-wide transition-all duration-150 ${
       active
