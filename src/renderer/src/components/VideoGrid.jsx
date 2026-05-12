@@ -29,8 +29,8 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
   }, [])
 
   useEffect(() => {
-    const cleanup = window.oRoi.onDownloadProgress(({ videoId, progress }) => {
-      setDownloading(prev => ({ ...prev, [videoId]: progress }))
+    const cleanup = window.oRoi.onDownloadProgress(({ videoId, progress, bytesWritten, totalBytes, path }) => {
+      setDownloading(prev => ({ ...prev, [videoId]: { progress, bytesWritten, totalBytes, path } }))
     })
     return cleanup
   }, [])
@@ -56,7 +56,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
   async function handleDownload(v) {
     const videoUrl = v.url ?? cdnUrl(v.video_path)
     if (!videoUrl) return
-    setDownloading(prev => ({ ...prev, [v.id]: 0 }))
+    setDownloading(prev => ({ ...prev, [v.id]: { progress: 0, bytesWritten: 0, totalBytes: 0, path: null } }))
     try {
       const result = await window.oRoi.downloadVideo({
         url:       videoUrl,
@@ -128,26 +128,25 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
       <div className="nav-panel__grid-wrap nav-panel__grid-wrap--scroll">
         <div className="nav-grid video-grid">
           {visibleVideos.map(v => {
-            const filenameKey  = `${sanitizeName(v.name)}.oroi`
-            const localPath    = downloadedMap[filenameKey]
-            const isDownloaded = Boolean(localPath)
-            const progress     = downloading[v.id]
-            const isDownloading = progress !== undefined
+            const filenameKey   = `${sanitizeName(v.name)}.oroi`
+            const localPath     = downloadedMap[filenameKey]
+            const isDownloaded  = Boolean(localPath)
+            const dlState       = downloading[v.id]
+            const isDownloading = dlState !== undefined
+            const dlProgress    = dlState?.progress ?? 0
 
             return (
               <Card
                 key={v.id}
-                className="nav-card group border-0 rounded-none bg-transparent cursor-pointer relative overflow-hidden p-0"
+                className={`nav-card group border-0 rounded-none bg-transparent ${isDownloaded ? 'cursor-pointer' : 'cursor-default'} relative overflow-hidden p-0`}
                 onClick={() => {
                   if (isDownloaded) onPlay({ ...v, path: localPath })
-                  else if (!isDownloading) onPlay(v)
                 }}
                 role="button"
                 tabIndex={0}
                 onKeyDown={e => {
                   if (e.key !== 'Enter') return
                   if (isDownloaded) onPlay({ ...v, path: localPath })
-                  else if (!isDownloading) onPlay(v)
                 }}
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-[#0e1a28] to-[#060d16]" />
@@ -161,7 +160,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
                   {isDownloading ? (
                     <>
                       <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid rgba(56,196,216,0.25)', borderTopColor: '#38c4d8', animation: 'spin 0.8s linear infinite' }} />
-                      <span style={{ fontSize: 13, fontWeight: 700, color: '#38c4d8' }}>{progress}%</span>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: '#38c4d8' }}>{dlProgress >= 0 ? `${dlProgress}%` : '…'}</span>
                       <button
                         style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer' }}
                         onClick={e => { e.stopPropagation(); handleCancel(v) }}
@@ -169,19 +168,13 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
                         Cancelar
                       </button>
                     </>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                      <div className="video-card-play-btn">▶</div>
-                      {!isDownloaded && (v.video_path || v.url) && (
-                        <button
-                          style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer' }}
-                          onClick={e => { e.stopPropagation(); handleDownload(v) }}
-                        >
-                          ⬇ Descargar
-                        </button>
-                      )}
+                  ) : isDownloaded ? (
+                    <div className="video-card-play-btn">▶</div>
+                  ) : (v.video_path || v.url) ? (
+                    <div className="video-card-play-btn" style={{ cursor: 'pointer' }} onClick={e => { e.stopPropagation(); handleDownload(v) }}>
+                      ⬇
                     </div>
-                  )}
+                  ) : null}
                 </div>
 
                 {v.duration && (
