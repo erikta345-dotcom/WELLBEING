@@ -228,8 +228,8 @@ export default function App() {
       )}
 
       {confirmStop && (
-        <div className="stop-overlay" onClick={() => setConfirmStop(false)}>
-          <div className="stop-dialog" onClick={e => e.stopPropagation()}>
+        <div className="stop-overlay" role="presentation" onClick={() => setConfirmStop(false)} onKeyDown={e => { if (e.key === 'Escape') setConfirmStop(false) }}>
+          <div className="stop-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <p className="stop-dialog__title">¿Salir del vídeo?</p>
             <div className="stop-dialog__actions">
               <button className="stop-btn stop-btn--cancel" onClick={() => setConfirmStop(false)}>

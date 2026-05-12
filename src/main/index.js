@@ -100,22 +100,22 @@ app.on('window-all-closed', () => {
 async function scanFolder(folder, categoryId) {
   try {
     const entries = await readdir(folder)
-    const videos  = await Promise.all(
-      entries
-        .filter(e => e.toLowerCase().endsWith('.oroi'))
-        .map(async name => {
-          const full = join(folder, name)
-          const s    = await stat(full)
-          return {
-            id:         name,
-            name:       name.replace(/\.oroi$/i, '').replace(/_/g, ' '),
-            path:       full,
-            size:       s.size,
-            downloaded: true,
-            categoryId,
-          }
-        })
-    )
+    const oroiNames = []
+    for (const e of entries) {
+      if (e.toLowerCase().endsWith('.oroi')) oroiNames.push(e)
+    }
+    const videos = await Promise.all(oroiNames.map(async name => {
+      const full = join(folder, name)
+      const s    = await stat(full)
+      return {
+        id:         name,
+        name:       name.replace(/\.oroi$/i, '').replace(/_/g, ' '),
+        path:       full,
+        size:       s.size,
+        downloaded: true,
+        categoryId,
+      }
+    }))
     return videos
   } catch {
     return []
@@ -226,7 +226,8 @@ ipcMain.handle('list-all-downloaded', async () => {
   let entries
   try { entries = await readdir(media, { withFileTypes: true }) }
   catch { return [] }
-  const dirs = entries.filter(e => e.isDirectory()).map(e => e.name)
+  const dirs = []
+  for (const e of entries) { if (e.isDirectory()) dirs.push(e.name) }
   const all = await Promise.all(dirs.map(id => scanFolder(join(media, id), id)))
   return all.flat()
 })
