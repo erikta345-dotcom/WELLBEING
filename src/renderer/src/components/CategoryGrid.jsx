@@ -6,7 +6,7 @@ import { cdnUrl } from '@/lib/utils'
 
 const PAGE_SIZE = 6
 
-export default function CategoryGrid({ categories = [], onSelect, favorites = {}, onToggleFavorite, onDownloaded }) {
+export default function CategoryGrid({ categories = [], onSelect, favorites = {}, onToggleFavorite, onDownloaded, onLogout }) {
   const [page, setPage] = useState(0)
   const totalPages = Math.ceil(categories.length / PAGE_SIZE)
   const visible = categories.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
@@ -15,6 +15,7 @@ export default function CategoryGrid({ categories = [], onSelect, favorites = {}
     <NavPanel
       canGoBack={false}
       onDownloaded={onDownloaded}
+      onLogout={onLogout}
       footer={<div style={{ height: 52 }} />}
     >
       <Button

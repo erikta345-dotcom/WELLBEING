@@ -1,6 +1,6 @@
 const iconBtnCls = 'flex items-center justify-center w-11 h-11 rounded-full bg-white/[0.07] border border-white/[0.14] text-white/55 cursor-pointer transition-all hover:bg-[rgba(56,196,216,0.12)] hover:border-[rgba(56,196,216,0.40)] hover:text-[#38c4d8] hover:shadow-[0_0_12px_rgba(56,196,216,0.15)] focus-visible:ring-2 focus-visible:ring-[#38c4d8]'
 
-export default function NavPanel({ canGoBack, onBack, onDownloaded, children, footer }) {
+export default function NavPanel({ canGoBack, onBack, onDownloaded, onLogout, children, footer }) {
   return (
     <main className="nav-screen">
 
@@ -23,6 +23,13 @@ export default function NavPanel({ canGoBack, onBack, onDownloaded, children, fo
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
               <path d="M12 3v13M6 11l6 6 6-6"/>
               <path d="M3 19h18"/>
+            </svg>
+          </button>
+          <button className={iconBtnCls} onClick={onLogout} title="Cerrar sesión">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
             </svg>
           </button>
         </div>

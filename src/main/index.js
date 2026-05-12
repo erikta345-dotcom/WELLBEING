@@ -243,38 +243,44 @@ ipcMain.handle('download-video', async (event, { url, categoryId, videoId, video
   const destPath = join(destDir, `${sanitizeName(videoName ?? String(videoId))}.oroi`)
 
   try {
-    const resp = await fetch(url, { signal: controller.signal })
-    if (!resp.ok) return { ok: false, error: `HTTP ${resp.status}` }
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) await new Promise(r => setTimeout(r, 700))
+      let resp
+      try {
+        resp = await fetch(url, { signal: controller.signal })
+        if (!resp.ok) return { ok: false, error: `HTTP ${resp.status}` }
 
-    const contentLength = parseInt(resp.headers.get('content-length') ?? '0', 10)
-    let downloaded = 0
+        let downloaded = 0
+        const contentLength = parseInt(resp.headers.get('content-length') ?? '0', 10)
 
-    const tracker = new Transform({
-      transform(chunk, _enc, cb) {
-        downloaded += chunk.length
-        if (contentLength > 0) {
-          event.sender.send('download-progress', {
-            videoId,
-            progress: Math.round((downloaded / contentLength) * 100),
-          })
+        const tracker = new Transform({
+          transform(chunk, _enc, cb) {
+            downloaded += chunk.length
+            if (contentLength > 0) {
+              event.sender.send('download-progress', {
+                videoId,
+                progress: Math.round((downloaded / contentLength) * 100),
+              })
+            }
+            this.push(chunk)
+            cb()
+          },
+        })
+
+        const writer = createWriteStream(destPath)
+        writer.write(Buffer.from('oRoi-2018'))
+        await pipeline(Readable.fromWeb(resp.body), tracker, writer)
+        return { ok: true, path: destPath }
+      } catch (e) {
+        if (e.name === 'AbortError') {
+          try { await unlink(destPath) } catch {}
+          return { ok: false, cancelled: true }
         }
-        this.push(chunk)
-        cb()
-      },
-    })
-
-    const writer = createWriteStream(destPath)
-    writer.write(Buffer.from('oRoi-2018'))
-    await pipeline(Readable.fromWeb(resp.body), tracker, writer)
-
-    return { ok: true, path: destPath }
-  } catch (e) {
-    if (e.name === 'AbortError') {
-      try { await unlink(destPath) } catch {}
-      return { ok: false, cancelled: true }
+        if (e.code === 'EPERM' && attempt < 2) continue
+        console.error('[Download] error:', e.message)
+        return { ok: false, error: e.message }
+      }
     }
-    console.error('[Download] error:', e.message)
-    return { ok: false, error: e.message }
   } finally {
     downloadAborts.delete(videoId)
   }

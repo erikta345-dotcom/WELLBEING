@@ -130,6 +130,7 @@ export default function App() {
     onToggleFavorite: toggleFavorite,
     onBack:           goBack,
     onDownloaded:     openDownloaded,
+    onLogout:         () => setUser(null),
   }
 
   const videoUrl = currentVideo?.url ?? null
@@ -169,7 +170,7 @@ export default function App() {
       )}
 
       {/* Nivel hoja — vídeos */}
-      {!isInPlayer && !showDownloaded && currentNode && !currentNode.children?.length && currentNode.video_count > 0 && (
+      {!isInPlayer && !showDownloaded && currentNode && !currentNode.children?.length && (currentNode.video_count ?? 1) > 0 && (
         <VideoGrid
           categoryId={currentNode.id}
           videos={currentNode.videos?.length ? currentNode.videos : undefined}
@@ -178,7 +179,7 @@ export default function App() {
           {...sharedGridProps}
         />
       )}
-      {!isInPlayer && !showDownloaded && currentNode && !currentNode.children?.length && currentNode.video_count === 0 && (
+      {!isInPlayer && !showDownloaded && currentNode && !currentNode.children?.length && (currentNode.video_count ?? 1) === 0 && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '400px', color: 'var(--color-dim)' }}>
           Sin vídeos
         </div>
