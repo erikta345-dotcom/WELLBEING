@@ -6,8 +6,7 @@ import path from 'path'
 
 // Prefijo ficheros locales .oroi: "oRoi-2018" (9 bytes) + MP4
 const PREFIX_LEN = 9
-// Ficheros remotos en CDN: plain MP4 por ahora (sin prefijo)
-const REMOTE_PREFIX_LEN = 0
+const REMOTE_PREFIX_LEN = 9
 
 const sizeCache = new Map()
 

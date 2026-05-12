@@ -140,14 +140,14 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
                 className="nav-card group border-0 rounded-none bg-transparent cursor-pointer relative overflow-hidden p-0"
                 onClick={() => {
                   if (isDownloaded) onPlay({ ...v, path: localPath })
-                  else if (!isDownloading) handleDownload(v)
+                  else if (!isDownloading) onPlay(v)
                 }}
                 role="button"
                 tabIndex={0}
                 onKeyDown={e => {
                   if (e.key !== 'Enter') return
                   if (isDownloaded) onPlay({ ...v, path: localPath })
-                  else if (!isDownloading) handleDownload(v)
+                  else if (!isDownloading) onPlay(v)
                 }}
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-[#0e1a28] to-[#060d16]" />
@@ -169,10 +169,18 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
                         Cancelar
                       </button>
                     </>
-                  ) : isDownloaded ? (
-                    <div className="video-card-play-btn">▶</div>
                   ) : (
-                    <div className="video-card-play-btn" style={{ fontSize: 22 }}>⬇</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                      <div className="video-card-play-btn">▶</div>
+                      {!isDownloaded && (v.video_path || v.url) && (
+                        <button
+                          style={{ fontSize: 11, color: 'rgba(255,255,255,0.6)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer' }}
+                          onClick={e => { e.stopPropagation(); handleDownload(v) }}
+                        >
+                          ⬇ Descargar
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
 
