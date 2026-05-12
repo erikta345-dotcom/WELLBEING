@@ -1,10 +1,7 @@
 import 'dotenv/config'
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
-import { readdir, stat, mkdir, unlink } from 'fs/promises'
-import { createWriteStream } from 'fs'
-import { pipeline } from 'stream/promises'
-import { Readable, Transform } from 'stream'
+import { readdir, stat, mkdir, unlink, open } from 'fs/promises'
 import { exec } from 'child_process'
 import { createStreamServer } from './streamServer.js'
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3'
@@ -133,6 +130,65 @@ function sanitizeName(name) {
 
 const downloadAborts = new Map()
 
+const CHUNK_COUNT = 4
+
+async function fetchChunk(url, fh, start, end, signal, onProgress) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (signal.aborted) throw new DOMException('Aborted', 'AbortError')
+    if (attempt > 0) await new Promise(r => setTimeout(r, 500))
+    try {
+      const resp = await fetch(url, { headers: { Range: `bytes=${start}-${end}` }, signal })
+      if (!resp.ok && resp.status !== 206) throw new Error(`HTTP ${resp.status}`)
+      const reader = resp.body.getReader()
+      let pos = start
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        await fh.write(value, 0, value.length, OROI_PREFIX.length + pos)
+        pos += value.length
+        onProgress(value.length)
+      }
+      return
+    } catch (e) {
+      if (e.name === 'AbortError') throw e
+      if (attempt === 2) throw e
+    }
+  }
+}
+
+async function downloadChunked(url, destPath, videoId, event, userSignal) {
+  const head = await fetch(url, { method: 'HEAD', signal: userSignal })
+  if (!head.ok) return { ok: false, error: `HTTP ${head.status}` }
+  const totalSize = parseInt(head.headers.get('content-length') ?? '0', 10)
+  if (!totalSize) return null  // server won't tell us size — fall back to single-stream
+
+  const localCtrl = new AbortController()
+  userSignal.addEventListener('abort', () => localCtrl.abort(), { once: true })
+
+  const fh = await open(destPath, 'w')
+  try {
+    const chunkSize = Math.ceil(totalSize / CHUNK_COUNT)
+    let downloaded = 0
+
+    await Promise.all(
+      Array.from({ length: CHUNK_COUNT }, (_, i) => {
+        const start = i * chunkSize
+        const end   = Math.min(start + chunkSize - 1, totalSize - 1)
+        return fetchChunk(url, fh, start, end, localCtrl.signal, bytes => {
+          downloaded += bytes
+          event.sender.send('download-progress', {
+            videoId,
+            progress: Math.round((downloaded / totalSize) * 100),
+          })
+        }).catch(err => { localCtrl.abort(); throw err })
+      })
+    )
+    return { ok: true, path: destPath }
+  } finally {
+    await fh.close()
+  }
+}
+
 const S3_BUCKET = 'wellbeing-pc-demo'
 const S3_REGION = 'eu-west-3'
 const s3Client  = new S3Client({
@@ -243,44 +299,34 @@ ipcMain.handle('download-video', async (event, { url, categoryId, videoId, video
   const destPath = join(destDir, `${sanitizeName(videoName ?? String(videoId))}.oroi`)
 
   try {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      if (attempt > 0) await new Promise(r => setTimeout(r, 700))
-      let resp
-      try {
-        resp = await fetch(url, { signal: controller.signal })
-        if (!resp.ok) return { ok: false, error: `HTTP ${resp.status}` }
+    const result = await downloadChunked(url, destPath, videoId, event, controller.signal)
+    if (result) return result
 
-        let downloaded = 0
-        const contentLength = parseInt(resp.headers.get('content-length') ?? '0', 10)
-
-        const tracker = new Transform({
-          transform(chunk, _enc, cb) {
-            downloaded += chunk.length
-            if (contentLength > 0) {
-              event.sender.send('download-progress', {
-                videoId,
-                progress: Math.round((downloaded / contentLength) * 100),
-              })
-            }
-            this.push(chunk)
-            cb()
-          },
-        })
-
-        const writer = createWriteStream(destPath)
-        writer.write(Buffer.from('oRoi-2018'))
-        await pipeline(Readable.fromWeb(resp.body), tracker, writer)
-        return { ok: true, path: destPath }
-      } catch (e) {
-        if (e.name === 'AbortError') {
-          try { await unlink(destPath) } catch {}
-          return { ok: false, cancelled: true }
-        }
-        if (e.code === 'EPERM' && attempt < 2) continue
-        console.error('[Download] error:', e.message)
-        return { ok: false, error: e.message }
+    // Fallback: server didn't send Content-Length — single stream
+    const resp = await fetch(url, { signal: controller.signal })
+    if (!resp.ok) return { ok: false, error: `HTTP ${resp.status}` }
+    const fh = await open(destPath, 'w')
+    try {
+      const reader = resp.body.getReader()
+      let pos = 0
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        await fh.write(value, 0, value.length, pos)
+        pos += value.length
       }
+      return { ok: true, path: destPath }
+    } finally {
+      await fh.close()
     }
+  } catch (e) {
+    if (controller.signal.aborted) {
+      try { await unlink(destPath) } catch {}
+      return { ok: false, cancelled: true }
+    }
+    console.error('[Download] error:', e.message)
+    try { await unlink(destPath) } catch {}
+    return { ok: false, error: e.message }
   } finally {
     downloadAborts.delete(videoId)
   }

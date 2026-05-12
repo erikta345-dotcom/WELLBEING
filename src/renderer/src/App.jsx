@@ -95,8 +95,16 @@ export default function App() {
   }
 
   function playVideo(video) {
-    if (!video.path || !streamPort) return
-    const url = `http://127.0.0.1:${streamPort}/stream?path=${encodeURIComponent(video.path)}`
+    if (!streamPort) return
+    let url
+    if (video.path) {
+      url = `http://127.0.0.1:${streamPort}/stream?path=${encodeURIComponent(video.path)}`
+    } else if (video.video_path || video.url) {
+      const cdnSrc = video.url ?? `https://d6xpyia01b0ek.cloudfront.net/data/${video.video_path}`
+      url = `http://127.0.0.1:${streamPort}/stream-remote?url=${encodeURIComponent(cdnSrc)}`
+    } else {
+      return
+    }
     setCurrentVideo({ ...video, url })
     setIsPlaying(true)
     setAutoRotate(false)
