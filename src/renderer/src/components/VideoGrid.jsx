@@ -16,6 +16,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
   const [loading,       setLoading]       = useState(!videosProp)
   const [downloadedMap, setDownloadedMap] = useState({})
   const [downloading,   setDownloading]   = useState({})
+  const [toasts,        setToasts]        = useState([])
 
   const totalPages    = Math.ceil(videos.length / PAGE_SIZE)
   const visibleVideos = videos.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
@@ -53,6 +54,12 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
     })
   }, [categoryId, videosProp])
 
+  function showToast(name) {
+    const id = Date.now()
+    setToasts(prev => [...prev, { id, name }])
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3500)
+  }
+
   async function handleDownload(v) {
     const videoUrl = v.url ?? cdnUrl(v.video_path)
     if (!videoUrl) return
@@ -67,6 +74,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
       if (result?.ok) {
         const key = `${sanitizeName(v.name)}.oroi`
         setDownloadedMap(prev => ({ ...prev, [key]: result.path }))
+        showToast(v.name)
       } else if (!result?.cancelled) {
         console.error('[VideoGrid] download failed:', result?.error)
       }
@@ -192,6 +200,29 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
           })}
         </div>
       </div>
+      {toasts.length > 0 && (
+        <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, zIndex: 1000, pointerEvents: 'none' }}>
+          {toasts.map(t => (
+            <div key={t.id} style={{
+              background: 'rgba(14,26,40,0.97)',
+              border: '1px solid rgba(56,196,216,0.5)',
+              borderRadius: 16,
+              padding: '20px 36px',
+              color: '#fff',
+              fontSize: 18,
+              fontWeight: 600,
+              boxShadow: '0 8px 40px rgba(0,0,0,0.6)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              animation: 'fadeInUp 0.25s ease',
+            }}>
+              <span style={{ color: '#38c4d8', fontSize: 26 }}>✓</span>
+              <span><span style={{ color: '#38c4d8' }}>{t.name}</span> descargado</span>
+            </div>
+          ))}
+        </div>
+      )}
     </NavPanel>
   )
 }

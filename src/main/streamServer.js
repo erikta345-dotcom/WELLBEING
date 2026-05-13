@@ -4,9 +4,8 @@ import fs from 'fs'
 import { stat } from 'fs/promises'
 import path from 'path'
 
-// Prefijo ficheros locales .oroi: "oRoi-2018" (9 bytes) + MP4
 const PREFIX_LEN = 9
-const REMOTE_PREFIX_LEN = 9
+const REMOTE_PREFIX_LEN = 0
 
 const sizeCache = new Map()
 
@@ -69,7 +68,7 @@ export function createStreamServer() {
 
       const url = new URL(req.url, 'http://localhost')
 
-      // ── /stream — fichero local encriptado (.oroi) ────────────────────────
+      // ── /stream — fichero local .oroi ────────────────────────────────────
       if (url.pathname === '/stream') {
         const rawPath = url.searchParams.get('path') ?? ''
         if (!rawPath) { res.writeHead(400); res.end('Missing path'); return }

@@ -97,25 +97,37 @@ app.on('window-all-closed', () => {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+const OROI_PREFIX = Buffer.from('oRoi-2018')
+
+async function hasOroiPrefix(filePath) {
+  try {
+    const fh = await open(filePath, 'r')
+    const buf = Buffer.alloc(OROI_PREFIX.length)
+    await fh.read(buf, 0, OROI_PREFIX.length, 0)
+    await fh.close()
+    return buf.equals(OROI_PREFIX)
+  } catch {
+    return false
+  }
+}
+
 async function scanFolder(folder, categoryId) {
   try {
     const entries = await readdir(folder)
-    const oroiNames = []
-    for (const e of entries) {
-      if (e.toLowerCase().endsWith('.oroi')) oroiNames.push(e)
-    }
-    const videos = await Promise.all(oroiNames.map(async name => {
+    const oroiNames = entries.filter(e => e.toLowerCase().endsWith('.oroi'))
+    const videos = (await Promise.all(oroiNames.map(async name => {
       const full = join(folder, name)
-      const s    = await stat(full)
+      if (!await hasOroiPrefix(full)) return null
+      const s = await stat(full)
       return {
         id:         name,
         name:       name.replace(/\.oroi$/i, '').replace(/_/g, ' '),
         path:       full,
-        size:       s.size,
+        size:       s.size - OROI_PREFIX.length,
         downloaded: true,
         categoryId,
       }
-    }))
+    }))).filter(Boolean)
     return videos
   } catch {
     return []
@@ -249,17 +261,19 @@ ipcMain.handle('download-video', async (event, { url, categoryId, videoId, video
 
     const fh = await open(destPath, 'w')
     try {
+      await fh.write(OROI_PREFIX, 0, OROI_PREFIX.length, 0)
       const reader = resp.body.getReader()
-      let pos = 0
+      let pos = OROI_PREFIX.length
       while (true) {
         const { done, value } = await reader.read()
         if (done) break
         await fh.write(value, 0, value.length, pos)
         pos += value.length
+        const videoBytes = pos - OROI_PREFIX.length
         event.sender.send('download-progress', {
           videoId,
-          progress:     totalBytes > 0 ? Math.round((pos / totalBytes) * 100) : -1,
-          bytesWritten: pos,
+          progress:     totalBytes > 0 ? Math.round((videoBytes / totalBytes) * 100) : -1,
+          bytesWritten: videoBytes,
           totalBytes,
           path:         destPath,
         })
