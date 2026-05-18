@@ -28,6 +28,7 @@ function findLocal(name, nodes = CATEGORIES) {
 
 export default function App() {
   const [user,           setUser]           = useState(null)
+  const [savedCreds,     setSavedCreds]     = useState(undefined)
   const [streamPort,     setStreamPort]     = useState(null)
   const [navStack,       setNavStack]       = useState([])
   const categories = CATEGORIES
@@ -51,6 +52,7 @@ export default function App() {
 
   useEffect(() => {
     window.oRoi.getStreamPort().then(setStreamPort)
+    window.oRoi.loadCredentials().then(creds => setSavedCreds(creds ?? null))
   }, [])
 
   function toggleFavorite(id) {
@@ -91,7 +93,6 @@ export default function App() {
 
   function openDownloaded() {
     setShowDownloaded(true)
-    setNavStack([])
   }
 
   function playVideo(video) {
@@ -122,12 +123,14 @@ export default function App() {
     setCurrentVideo(null)
   }
 
-  function handleLogin(userData) {
+  function handleLogin(userData, creds) {
+    if (creds) setSavedCreds(creds)
     setUser(userData)
   }
 
   if (!user) {
-    return <LoginScreen onLogin={handleLogin} />
+    if (savedCreds === undefined) return null
+    return <LoginScreen onLogin={handleLogin} initialUsername={savedCreds?.username ?? ''} initialPassword={savedCreds?.password ?? ''} />
   }
 
   const isInPlayer  = currentVideo !== null

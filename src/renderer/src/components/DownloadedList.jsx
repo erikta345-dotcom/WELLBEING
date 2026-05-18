@@ -18,17 +18,45 @@ function findCategory(id) {
 }
 
 export default function DownloadedList({ onPlay }) {
-  const [videos,   setVideos]   = useState([])
-  const [loading,  setLoading]  = useState(true)
-  const [deleting, setDeleting] = useState(null)
-  const [confirmV, setConfirmV] = useState(null)
+  const [videos,      setVideos]      = useState([])
+  const [loading,     setLoading]     = useState(true)
+  const [deleting,    setDeleting]    = useState(null)
+  const [confirmV,    setConfirmV]    = useState(null)
+  const [confirmAll,  setConfirmAll]  = useState(false)
+  const [deletingAll, setDeletingAll] = useState(false)
+  const [progress,    setProgress]    = useState({}) // downloadVideoId → number
+
+  function refresh() {
+    return window.oRoi.listAllDownloaded().then(list => setVideos(list))
+  }
 
   useEffect(() => {
-    window.oRoi.listAllDownloaded().then(list => {
-      setVideos(list)
-      setLoading(false)
+    refresh().then(() => setLoading(false))
+  }, [])
+
+  useEffect(() => {
+    return window.oRoi.onDownloadProgress(({ videoId, progress: pct }) => {
+      if (pct >= 100) {
+        refresh()
+        setProgress(prev => { const next = { ...prev }; delete next[String(videoId)]; return next })
+      } else {
+        setProgress(prev => ({ ...prev, [String(videoId)]: pct }))
+      }
     })
   }, [])
+
+  const completedVideos   = videos.filter(v => !v.downloading)
+  const downloadingVideos = videos.filter(v => v.downloading)
+
+  async function deleteAll() {
+    setConfirmAll(false)
+    setDeletingAll(true)
+    for (const v of completedVideos) {
+      try { await window.oRoi.deleteDownloaded(v.path) } catch {}
+    }
+    await refresh()
+    setDeletingAll(false)
+  }
 
   async function confirmDelete() {
     const v = confirmV
@@ -59,9 +87,18 @@ export default function DownloadedList({ onPlay }) {
             </div>
             <div>
               <h1 className="dl-header__title">Mis vídeos</h1>
-              {!loading && <p className="dl-header__count">{videos.length} {videos.length === 1 ? 'vídeo' : 'vídeos'} guardados</p>}
+              {!loading && <p className="dl-header__count">{completedVideos.length} {completedVideos.length === 1 ? 'vídeo' : 'vídeos'} guardados</p>}
             </div>
           </div>
+          {!loading && completedVideos.length > 0 && (
+            <button
+              className="dl-delete-all-btn"
+              onClick={() => setConfirmAll(true)}
+              disabled={deletingAll}
+            >
+              {deletingAll ? <span className="dl-delete-spinner" /> : 'Eliminar todo'}
+            </button>
+          )}
         </div>
 
         {loading ? (
@@ -69,14 +106,31 @@ export default function DownloadedList({ onPlay }) {
             <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid rgba(56,196,216,0.15)', borderTopColor: '#38c4d8', animation: 'spin 0.8s linear infinite' }} />
             <p>Cargando…</p>
           </div>
-        ) : videos.length === 0 ? (
+        ) : completedVideos.length === 0 && downloadingVideos.length === 0 ? (
           <div className="dl-state">
             <span style={{ fontSize: 48, opacity: 0.3 }}>📭</span>
             <p>Aún no has descargado ningún vídeo.</p>
           </div>
         ) : (
           <div className="dl-list">
-            {videos.map((v, i) => {
+            {downloadingVideos.map(v => {
+              const pct = progress[v.downloadVideoId] ?? 0
+              return (
+                <div key={v.path} className="dl-row dl-row--downloading">
+                  <div className="dl-row__thumb" style={{ opacity: 0.4 }}>⬇</div>
+                  <div className="dl-row__info" style={{ flex: 1, minWidth: 0 }}>
+                    <span className="dl-row__name" style={{ opacity: 0.7 }}>{v.name}</span>
+                    <div className="dl-row__progress-bar">
+                      <div className="dl-row__progress-fill" style={{ width: `${pct >= 0 ? pct : 0}%` }} />
+                    </div>
+                  </div>
+                  <span style={{ fontSize: 13, color: '#38c4d8', fontWeight: 700, flexShrink: 0 }}>
+                    {pct >= 0 ? `${pct}%` : '…'}
+                  </span>
+                </div>
+              )
+            })}
+            {completedVideos.map((v, i) => {
               const cat = findCategory(v.categoryId)
               return (
                 <div
@@ -121,6 +175,19 @@ export default function DownloadedList({ onPlay }) {
         )}
 
       </div>
+
+      {confirmAll && (
+        <div className="stop-overlay" role="presentation" onClick={() => setConfirmAll(false)} onKeyDown={e => { if (e.key === 'Escape') setConfirmAll(false) }}>
+          <div className="stop-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+            <p className="stop-dialog__title">¿Eliminar todos los vídeos?</p>
+            <p className="stop-dialog__sub">{completedVideos.length} {completedVideos.length === 1 ? 'vídeo' : 'vídeos'} se borrarán del disco</p>
+            <div className="stop-dialog__actions">
+              <button className="stop-btn stop-btn--cancel" onClick={() => setConfirmAll(false)}>Cancelar</button>
+              <button className="stop-btn stop-btn--confirm" onClick={deleteAll}>Eliminar todo</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {confirmV && (
         <div className="stop-overlay" role="presentation" onClick={() => setConfirmV(null)} onKeyDown={e => { if (e.key === 'Escape') setConfirmV(null) }}>

@@ -12,10 +12,13 @@ contextBridge.exposeInMainWorld('oRoi', {
   s3GetUrl:            (key)        => ipcRenderer.invoke('s3-get-url', key),
   downloadVideo:       (params)     => ipcRenderer.invoke('download-video', params),
   cancelDownload:      (videoId)    => ipcRenderer.invoke('abort-download', videoId),
+  getActiveDownloads:  ()           => ipcRenderer.invoke('get-active-downloads'),
   onDownloadProgress:  (cb)         => {
     const handler = (_, data) => cb(data)
     ipcRenderer.on('download-progress', handler)
     return () => ipcRenderer.removeListener('download-progress', handler)
   },
   login:               (creds)      => ipcRenderer.invoke('api-login', creds),
+  loadCredentials:     ()           => ipcRenderer.invoke('load-credentials'),
+  saveCredentials:     (creds)      => ipcRenderer.invoke('save-credentials', creds),
 })
