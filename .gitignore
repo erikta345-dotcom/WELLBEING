@@ -1,8 +1,11 @@
 node_modules/
 out/
 dist/
+dist-electron/
 *.oroi
 .env
 .claude/
+.claude-flow/
+.mcp.json
 CLAUDE.md
 TODO.md
