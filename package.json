@@ -41,6 +41,7 @@
     "clsx": "^2.1.1",
     "dotenv": "^17.4.2",
     "lucide-react": "^1.8.0",
+    "react-doctor": "^0.1.6",
     "tailwind-merge": "^3.5.0",
     "three": "^0.165.0"
   },

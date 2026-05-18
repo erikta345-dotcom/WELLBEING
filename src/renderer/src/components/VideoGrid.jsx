@@ -10,12 +10,15 @@ function sanitizeName(name) {
   return (name ?? '').replace(/[^\w\s-]/g, '').replace(/\s+/g, '_').trim().slice(0, 80) || 'video'
 }
 
+// Persists active downloads across VideoGrid unmount/remount
+const activeDownloads = {}
+
 export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHome, onBack, onDownloaded, onLogout }) {
   const [videos,        setVideos]        = useState(videosProp ?? [])
   const [page,          setPage]          = useState(0)
   const [loading,       setLoading]       = useState(!videosProp)
   const [downloadedMap, setDownloadedMap] = useState({})
-  const [downloading,   setDownloading]   = useState({})
+  const [downloading,   setDownloading]   = useState(activeDownloads)
   const [toasts,        setToasts]        = useState([])
 
   const totalPages    = Math.ceil(videos.length / PAGE_SIZE)
@@ -31,7 +34,13 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
 
   useEffect(() => {
     const cleanup = window.oRoi.onDownloadProgress(({ videoId, progress, bytesWritten, totalBytes, path }) => {
-      setDownloading(prev => ({ ...prev, [videoId]: { progress, bytesWritten, totalBytes, path } }))
+      if (progress >= 99 && path) {
+        const key = path.split(/[\\/]/).pop()
+        setDl(prev => { const next = { ...prev }; delete next[videoId]; return next })
+        setDownloadedMap(prev => ({ ...prev, [key]: path }))
+      } else {
+        setDl(prev => ({ ...prev, [videoId]: { progress, bytesWritten, totalBytes, path } }))
+      }
     })
     return cleanup
   }, [])
@@ -54,6 +63,15 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
     })
   }, [categoryId, videosProp])
 
+  function setDl(updater) {
+    setDownloading(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater
+      Object.keys(activeDownloads).forEach(k => delete activeDownloads[k])
+      Object.assign(activeDownloads, next)
+      return next
+    })
+  }
+
   function showToast(name) {
     const id = Date.now()
     setToasts(prev => [...prev, { id, name }])
@@ -63,7 +81,8 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
   async function handleDownload(v) {
     const videoUrl = v.url ?? cdnUrl(v.video_path)
     if (!videoUrl) return
-    setDownloading(prev => ({ ...prev, [v.id]: { progress: 0, bytesWritten: 0, totalBytes: 0, path: null } }))
+    setDl(prev => ({ ...prev, [v.id]: { progress: 0, bytesWritten: 0, totalBytes: 0, path: null } }))
+    let okResult = null
     try {
       const result = await window.oRoi.downloadVideo({
         url:       videoUrl,
@@ -71,21 +90,26 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
         videoId:   v.id,
         videoName: v.name,
       })
-      if (result?.ok) {
-        const key = `${sanitizeName(v.name)}.oroi`
-        setDownloadedMap(prev => ({ ...prev, [key]: result.path }))
-        showToast(v.name)
-      } else if (!result?.cancelled) {
-        console.error('[VideoGrid] download failed:', result?.error)
-      }
+      if (result?.ok) okResult = result
+      else if (!result?.cancelled) console.error('[VideoGrid] download failed:', result?.error)
+    } catch (e) {
+      console.error('[VideoGrid] download error:', e)
     } finally {
-      setDownloading(prev => { const next = { ...prev }; delete next[v.id]; return next })
+      // clear spinner and mark downloaded in same React batch
+      setDl(prev => { const next = { ...prev }; delete next[v.id]; return next })
+      if (okResult) {
+        const key = `${sanitizeName(v.name)}.oroi`
+        setDownloadedMap(prev => ({ ...prev, [key]: okResult.path }))
+        showToast(v.name)
+      }
     }
   }
 
   async function handleCancel(v) {
     await window.oRoi.cancelDownload(v.id)
-    setDownloading(prev => { const next = { ...prev }; delete next[v.id]; return next })
+    const key = `${sanitizeName(v.name)}.oroi`
+    setDl(prev => { const next = { ...prev }; delete next[v.id]; return next })
+    setDownloadedMap(prev => { const next = { ...prev }; delete next[key]; return next })
   }
 
   const homeBtn = (
