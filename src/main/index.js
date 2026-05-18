@@ -272,7 +272,7 @@ ipcMain.handle('download-video', async (event, { url, categoryId, videoId, video
         const videoBytes = pos - OROI_PREFIX.length
         event.sender.send('download-progress', {
           videoId,
-          progress:     totalBytes > 0 ? Math.round((videoBytes / totalBytes) * 100) : -1,
+          progress:     totalBytes > 0 ? Math.min(99, Math.round((videoBytes / totalBytes) * 100)) : -1,
           bytesWritten: videoBytes,
           totalBytes,
           path:         destPath,
@@ -280,7 +280,7 @@ ipcMain.handle('download-video', async (event, { url, categoryId, videoId, video
       }
       return { ok: true, path: destPath }
     } finally {
-      await fh.close()
+      fh.close().catch(e => console.error('[Download] close error:', e))
     }
   } catch (e) {
     if (controller.signal.aborted) {
