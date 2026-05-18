@@ -10,8 +10,7 @@ function sanitizeName(name) {
   return (name ?? '').replace(/[^\w\s-]/g, '').replace(/\s+/g, '_').trim().slice(0, 80) || 'video'
 }
 
-// Persists active downloads across VideoGrid unmount/remount
-const activeDownloads = {}
+import { activeDownloads } from '@/lib/downloadState'
 
 export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHome, onBack, onDownloaded, onLogout }) {
   const [videos,        setVideos]        = useState(videosProp ?? [])
@@ -27,19 +26,34 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
   useEffect(() => {
     window.oRoi.listAllDownloaded().then(list => {
       const map = {}
-      for (const d of list) map[d.id] = d.path
+      for (const d of list) {
+        if (!d.downloading) map[d.id] = d.path
+      }
       setDownloadedMap(map)
+      const inFlight = {}
+      for (const d of list) {
+        if (d.downloading && d.downloadVideoId != null) {
+          inFlight[d.downloadVideoId] = { path: d.path, name: d.name, progress: 0 }
+        }
+      }
+      setDl(prev => {
+        const next = { ...prev }
+        for (const [id, entry] of Object.entries(next)) {
+          if (entry.path && !inFlight[id]) delete next[id]
+        }
+        return { ...next, ...inFlight }
+      })
     })
   }, [])
 
   useEffect(() => {
     const cleanup = window.oRoi.onDownloadProgress(({ videoId, progress, bytesWritten, totalBytes, path }) => {
-      if (progress >= 99 && path) {
+      if (progress >= 100 && path) {
         const key = path.split(/[\\/]/).pop()
         setDl(prev => { const next = { ...prev }; delete next[videoId]; return next })
         setDownloadedMap(prev => ({ ...prev, [key]: path }))
       } else {
-        setDl(prev => ({ ...prev, [videoId]: { progress, bytesWritten, totalBytes, path } }))
+        setDl(prev => ({ ...prev, [videoId]: { ...prev[videoId], progress, bytesWritten, totalBytes, path } }))
       }
     })
     return cleanup
@@ -81,7 +95,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
   async function handleDownload(v) {
     const videoUrl = v.url ?? cdnUrl(v.video_path)
     if (!videoUrl) return
-    setDl(prev => ({ ...prev, [v.id]: { progress: 0, bytesWritten: 0, totalBytes: 0, path: null } }))
+    setDl(prev => ({ ...prev, [v.id]: { progress: 0, bytesWritten: 0, totalBytes: 0, path: null, name: v.name, categoryId } }))
     let okResult = null
     try {
       const result = await window.oRoi.downloadVideo({
@@ -170,15 +184,15 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
             return (
               <Card
                 key={v.id}
-                className={`nav-card group border-0 rounded-none bg-transparent ${isDownloaded ? 'cursor-pointer' : 'cursor-default'} relative overflow-hidden p-0`}
+                className={`nav-card group border-0 rounded-none bg-transparent ${isDownloaded && !isDownloading ? 'cursor-pointer' : 'cursor-default'} relative overflow-hidden p-0`}
                 onClick={() => {
-                  if (isDownloaded) onPlay({ ...v, path: localPath })
+                  if (isDownloaded && !isDownloading) onPlay({ ...v, path: localPath })
                 }}
                 role="button"
                 tabIndex={0}
                 onKeyDown={e => {
                   if (e.key !== 'Enter') return
-                  if (isDownloaded) onPlay({ ...v, path: localPath })
+                  if (isDownloaded && !isDownloading) onPlay({ ...v, path: localPath })
                 }}
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-[#0e1a28] to-[#060d16]" />

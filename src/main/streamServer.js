@@ -7,7 +7,23 @@ import path from 'path'
 const PREFIX_LEN = 9
 const REMOTE_PREFIX_LEN = 0
 
-const sizeCache = new Map()
+const sizeCache    = new Map()
+const activeStreams = new Map() // filePath → Set<ReadStream>
+
+export function closeStreamsForPath(filePath) {
+  return new Promise(resolve => {
+    const streams = activeStreams.get(filePath)
+    if (!streams || streams.size === 0) { resolve(); return }
+    let remaining = streams.size
+    const done = () => { if (--remaining === 0) resolve() }
+    for (const rs of streams) {
+      if (rs.destroyed) { done(); continue }
+      rs.once('close', done)
+      rs.destroy()
+    }
+    activeStreams.delete(filePath)
+  })
+}
 
 async function getRemoteSize(remoteUrl) {
   if (sizeCache.has(remoteUrl)) return sizeCache.get(remoteUrl)
@@ -48,6 +64,12 @@ async function proxyStream(remoteUrl, rangeHeader, res) {
     if (!res.headersSent) res.writeHead(502)
     res.end()
   }
+}
+
+function trackStream(filePath, rs) {
+  if (!activeStreams.has(filePath)) activeStreams.set(filePath, new Set())
+  activeStreams.get(filePath).add(rs)
+  rs.once('close', () => activeStreams.get(filePath)?.delete(rs))
 }
 
 export function createStreamServer() {
@@ -95,6 +117,7 @@ export function createStreamServer() {
           res.writeHead(206)
           if (req.method === 'HEAD') { res.end(); return }
           const rs = fs.createReadStream(filePath, { start: PREFIX_LEN + start, end: PREFIX_LEN + end })
+          trackStream(filePath, rs)
           res.on('close', () => rs.destroy())
           rs.pipe(res)
         } else {
@@ -102,6 +125,7 @@ export function createStreamServer() {
           res.writeHead(200)
           if (req.method === 'HEAD') { res.end(); return }
           const rs = fs.createReadStream(filePath, { start: PREFIX_LEN })
+          trackStream(filePath, rs)
           res.on('close', () => rs.destroy())
           rs.pipe(res)
         }

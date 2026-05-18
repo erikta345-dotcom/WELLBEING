@@ -871,6 +871,7 @@ html, body {
 .dl-header {
   display:          flex;
   align-items:      center;
+  justify-content:  space-between;
   padding:          clamp(14px, 2.5vh, 26px) clamp(16px, 2vw, 26px);
   border-bottom:    1px solid rgba(255,255,255,0.07);
   background:       linear-gradient(135deg, rgba(56,196,216,0.10) 0%, rgba(56,196,216,0.03) 40%, transparent 70%);
@@ -937,6 +938,42 @@ html, body {
   color:      var(--color-dim);
   margin-top: 4px;
 }
+
+.dl-row--downloading { opacity: 0.75; cursor: default; }
+.dl-row__progress-bar {
+  height:        4px;
+  border-radius: 2px;
+  background:    rgba(56,196,216,0.15);
+  margin-top:    6px;
+  overflow:      hidden;
+}
+.dl-row__progress-fill {
+  height:        100%;
+  border-radius: 2px;
+  background:    #38c4d8;
+  transition:    width 0.3s ease;
+}
+
+.dl-delete-all-btn {
+  flex-shrink:      0;
+  padding:          8px 16px;
+  border-radius:    8px;
+  border:           1px solid rgba(224,85,85,0.4);
+  background:       rgba(224,85,85,0.08);
+  color:            #e05555;
+  font-size:        13px;
+  font-weight:      600;
+  cursor:           pointer;
+  transition:       background 0.15s, border-color 0.15s;
+  display:          flex;
+  align-items:      center;
+  gap:              6px;
+}
+.dl-delete-all-btn:hover:not(:disabled) {
+  background:       rgba(224,85,85,0.18);
+  border-color:     rgba(224,85,85,0.7);
+}
+.dl-delete-all-btn:disabled { opacity: 0.5; cursor: default; }
 
 /* ── List & rows ── */
 

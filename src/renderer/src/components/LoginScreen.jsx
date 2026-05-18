@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
-export default function LoginScreen({ onLogin }) {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+export default function LoginScreen({ onLogin, initialUsername = '', initialPassword = '' }) {
+  const [username, setUsername] = useState(initialUsername)
+  const [password, setPassword] = useState(initialPassword)
   const [error,    setError]    = useState('')
   const [loading,  setLoading]  = useState(false)
 
@@ -14,7 +14,9 @@ export default function LoginScreen({ onLogin }) {
     const result = await window.oRoi.login({ username: username.trim(), password })
     setLoading(false)
     if (result.ok) {
-      onLogin(result.user)
+      const creds = { username: username.trim(), password }
+      window.oRoi.saveCredentials(creds)
+      onLogin(result.user, creds)
     } else {
       setError('Usuario o contraseña incorrectos')
     }

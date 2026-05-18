@@ -1,9 +1,10 @@
 import 'dotenv/config'
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain, safeStorage } from 'electron'
 import { join } from 'path'
+import { readFileSync, writeFileSync } from 'fs'
 import { readdir, stat, mkdir, unlink, open } from 'fs/promises'
 import { exec } from 'child_process'
-import { createStreamServer } from './streamServer.js'
+import { createStreamServer, closeStreamsForPath } from './streamServer.js'
 import { S3Client, GetObjectCommand } from 'removed'
 import { getSignedUrl } from 'removed'
 
@@ -141,6 +142,7 @@ function sanitizeName(name) {
 }
 
 const downloadAborts = new Map()
+const activeDownloadMeta = new Map() // videoId → { path, name }
 
 const S3_BUCKET = 'S3_BUCKET_NAME'
 const S3_REGION = 'eu-west-3'
@@ -175,6 +177,31 @@ async function apiFetch(path, options = {}) {
 ipcMain.handle('get-stream-port', () => streamPort)
 ipcMain.handle('get-media-folder', () => getMediaFolder())
 ipcMain.handle('get-api-base',    () => API_BASE)
+
+const CREDS_PATH = join(app.getPath('userData'), 'saved-login.json')
+
+ipcMain.handle('load-credentials', () => {
+  try {
+    const { u, p } = JSON.parse(readFileSync(CREDS_PATH, 'utf8'))
+    const password = safeStorage.isEncryptionAvailable()
+      ? safeStorage.decryptString(Buffer.from(p, 'base64'))
+      : p
+    return { username: u, password }
+  } catch {
+    return null
+  }
+})
+
+ipcMain.handle('save-credentials', (_, { username, password }) => {
+  try {
+    const p = safeStorage.isEncryptionAvailable()
+      ? safeStorage.encryptString(password).toString('base64')
+      : password
+    writeFileSync(CREDS_PATH, JSON.stringify({ u: username, p }))
+  } catch (e) {
+    console.error('[Auth] save credentials:', e.message)
+  }
+})
 
 ipcMain.handle('api-login', async (_, { username, password, language }) => {
   try {
@@ -241,7 +268,14 @@ ipcMain.handle('list-all-downloaded', async () => {
   const dirs = []
   for (const e of entries) { if (e.isDirectory()) dirs.push(e.name) }
   const all = await Promise.all(dirs.map(id => scanFolder(join(media, id), id)))
-  return all.flat()
+
+  const activeByPath = new Map()
+  for (const [videoId, meta] of activeDownloadMeta) activeByPath.set(meta.path, String(videoId))
+
+  return all.flat().map(v => {
+    const dvid = activeByPath.get(v.path)
+    return dvid !== undefined ? { ...v, downloading: true, downloadVideoId: dvid } : v
+  })
 })
 
 ipcMain.handle('download-video', async (event, { url, categoryId, videoId, videoName }) => {
@@ -251,6 +285,9 @@ ipcMain.handle('download-video', async (event, { url, categoryId, videoId, video
   const destDir = join(getMediaFolder(), String(categoryId))
   await mkdir(destDir, { recursive: true })
   const destPath = join(destDir, `${sanitizeName(videoName ?? String(videoId))}.oroi`)
+
+  activeDownloadMeta.set(videoId, { path: destPath, name: videoName ?? String(videoId) })
+  event.sender.send('download-progress', { videoId, progress: 0, bytesWritten: 0, totalBytes: 0, path: destPath })
 
   try {
     const head = await fetch(url, { method: 'HEAD', signal: controller.signal })
@@ -278,6 +315,9 @@ ipcMain.handle('download-video', async (event, { url, categoryId, videoId, video
           path:         destPath,
         })
       }
+      activeDownloadMeta.delete(videoId)
+      const finalBytes = pos - OROI_PREFIX.length
+      event.sender.send('download-progress', { videoId, progress: 100, bytesWritten: finalBytes, totalBytes, path: destPath })
       return { ok: true, path: destPath }
     } finally {
       fh.close().catch(e => console.error('[Download] close error:', e))
@@ -292,6 +332,7 @@ ipcMain.handle('download-video', async (event, { url, categoryId, videoId, video
     return { ok: false, error: e.message }
   } finally {
     downloadAborts.delete(videoId)
+    activeDownloadMeta.delete(videoId)
   }
 })
 
@@ -301,8 +342,15 @@ ipcMain.handle('abort-download', (_, videoId) => {
   return { ok: true }
 })
 
+ipcMain.handle('get-active-downloads', () => {
+  const result = {}
+  for (const [id, meta] of activeDownloadMeta) result[id] = { ...meta, progress: 0 }
+  return result
+})
+
 ipcMain.handle('delete-downloaded', async (_, filePath) => {
   try {
+    await closeStreamsForPath(filePath)
     await unlink(filePath)
     return { ok: true }
   } catch (e) {
