@@ -5,7 +5,7 @@ export function cn(...inputs) {
   return twMerge(clsx(inputs))
 }
 
-const CDN = 'https://d6xpyia01b0ek.cloudfront.net/data'
+const CDN = import.meta.env.VITE_CDN_BASE
 
 export function cdnUrl(path) {
   if (!path) return null

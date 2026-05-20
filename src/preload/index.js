@@ -18,6 +18,9 @@ contextBridge.exposeInMainWorld('oRoi', {
     ipcRenderer.on('download-progress', handler)
     return () => ipcRenderer.removeListener('download-progress', handler)
   },
+  recordSession:       (params)     => ipcRenderer.invoke('api-record-session', params),
+  updateSession:       (params)     => ipcRenderer.invoke('api-update-session', params),
+  recordParticipant:   (params)     => ipcRenderer.invoke('api-record-participant', params),
   login:               (creds)      => ipcRenderer.invoke('api-login', creds),
   loadCredentials:     ()           => ipcRenderer.invoke('load-credentials'),
   saveCredentials:     (creds)      => ipcRenderer.invoke('save-credentials', creds),

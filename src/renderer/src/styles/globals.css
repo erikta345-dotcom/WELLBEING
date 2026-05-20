@@ -1303,3 +1303,129 @@ html, body {
   animation:        spin 0.8s linear infinite;
 }
 
+/* ── Subuser Picker ────────────────────────────────────────────────────────── */
+
+.subuser-screen {
+  position:        relative;
+  width:           100vw;
+  height:          100vh;
+  display:         flex;
+  align-items:     center;
+  justify-content: flex-start;
+  flex-direction:  column;
+  padding-top:     72px;
+  background:      radial-gradient(ellipse at 50% 0%, rgba(56,196,216,0.10) 0%, transparent 60%), #0a0a0a;
+  overflow:        hidden;
+}
+
+.subuser-inner {
+  position:       relative;
+  z-index:        1;
+  width:          min(1100px, calc(100vw - 64px));
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+  gap:            32px;
+}
+
+.subuser-title {
+  font-size:   26px;
+  font-weight: 500;
+  color:       rgba(255,255,255,0.55);
+  margin:      0;
+}
+
+.subuser-combo {
+  position: relative;
+  width:    min(480px, 100%);
+}
+
+.subuser-combo__input {
+  width:         100%;
+  padding:       16px 20px;
+  font-size:     20px;
+  background:    rgba(255,255,255,0.07);
+  border:        1px solid rgba(255,255,255,0.15);
+  border-radius: 14px;
+  color:         rgba(255,255,255,0.90);
+  outline:       none;
+  transition:    border-color 0.18s, box-shadow 0.18s;
+  box-sizing:    border-box;
+}
+.subuser-combo__input::placeholder { color: rgba(255,255,255,0.28) }
+.subuser-combo__input:focus {
+  border-color: rgba(56,196,216,0.55);
+  box-shadow:   0 0 16px rgba(56,196,216,0.12);
+}
+
+.subuser-combo__list {
+  position:      absolute;
+  top:           calc(100% + 6px);
+  left:          0;
+  right:         0;
+  background:    #161616;
+  border:        1px solid rgba(255,255,255,0.12);
+  border-radius: 12px;
+  overflow:      hidden;
+  z-index:       10;
+  max-height:    320px;
+  overflow-y:    auto;
+  list-style:    none;
+  margin:        0;
+  padding:       6px;
+  box-shadow:    0 8px 32px rgba(0,0,0,0.5);
+}
+
+.subuser-combo__item {
+  padding:       14px 18px;
+  font-size:     18px;
+  color:         rgba(255,255,255,0.80);
+  border-radius: 8px;
+  cursor:        pointer;
+  transition:    background 0.12s, color 0.12s;
+}
+.subuser-combo__item:hover {
+  background: rgba(56,196,216,0.10);
+  color:      rgba(255,255,255,1);
+}
+.subuser-combo__item--active {
+  background:   rgba(56,196,216,0.15);
+  color:        #38c4d8;
+}
+
+.subuser-footer {
+  display:     flex;
+  align-items: center;
+  gap:         28px;
+}
+
+.subuser-skip {
+  font-size:   17px;
+  color:       rgba(255,255,255,0.35);
+  background:  none;
+  border:      none;
+  cursor:      pointer;
+  padding:     10px 20px;
+  border-radius: 10px;
+  transition:  color 0.15s, background 0.15s;
+}
+.subuser-skip:hover {
+  color:       rgba(255,255,255,0.70);
+  background:  rgba(255,255,255,0.06);
+}
+
+.subuser-cancel {
+  font-size:   17px;
+  color:       rgba(255,255,255,0.35);
+  background:  none;
+  border:      1px solid rgba(255,255,255,0.12);
+  cursor:      pointer;
+  padding:     10px 24px;
+  border-radius: 10px;
+  transition:  color 0.15s, border-color 0.15s;
+}
+.subuser-cancel:hover {
+  color:         rgba(255,255,255,0.70);
+  border-color:  rgba(255,255,255,0.30);
+}
+

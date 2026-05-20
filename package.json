@@ -17,17 +17,22 @@
       "output": "dist-electron"
     },
     "win": {
-      "target": "portable"
+      "target": ["nsis", "portable"]
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     },
     "files": [
       "out/**/*",
       "resources/**/*",
       "node_modules/**/*",
       "package.json"
+    ],
+    "extraFiles": [
+      { "from": ".env", "to": ".env" }
     ]
   },
   "dependencies": {

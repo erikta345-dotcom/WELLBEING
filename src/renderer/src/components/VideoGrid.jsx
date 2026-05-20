@@ -12,7 +12,7 @@ function sanitizeName(name) {
 
 import { activeDownloads } from '@/lib/downloadState'
 
-export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHome, onBack, onDownloaded, onLogout }) {
+export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHome, onBack, onDownloaded, onLogout, onSwitchSubuser, currentSubuser }) {
   const [videos,        setVideos]        = useState(videosProp ?? [])
   const [page,          setPage]          = useState(0)
   const [loading,       setLoading]       = useState(!videosProp)
@@ -141,7 +141,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
 
   if (loading) {
     return (
-      <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onLogout={onLogout} footer={homeBtn}>
+      <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onLogout={onLogout} onSwitchSubuser={onSwitchSubuser} currentSubuser={currentSubuser} footer={homeBtn}>
         <div className="nav-panel__grid-wrap nav-panel__grid-wrap--scroll" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
           <span style={{ color: 'var(--color-dim)', fontSize: 'var(--font-size-lg)' }}>Cargando…</span>
         </div>
@@ -151,7 +151,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
 
   if (videos.length === 0) {
     return (
-      <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onLogout={onLogout} footer={homeBtn}>
+      <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onLogout={onLogout} onSwitchSubuser={onSwitchSubuser} currentSubuser={currentSubuser} footer={homeBtn}>
         <div className="nav-panel__grid-wrap nav-panel__grid-wrap--scroll" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
           <span style={{ color: 'var(--color-dim)', fontSize: 'var(--font-size-lg)' }}>Sin vídeos todavía</span>
         </div>
@@ -160,7 +160,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
   }
 
   return (
-    <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onLogout={onLogout} footer={
+    <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onLogout={onLogout} onSwitchSubuser={onSwitchSubuser} currentSubuser={currentSubuser} footer={
       <>
         <Button variant="ghost" className={`nav-arrow ${page === 0 ? 'nav-arrow--hidden' : ''}`} onClick={() => setPage(p => Math.max(0, p - 1))} aria-label="Anterior">
           ‹
