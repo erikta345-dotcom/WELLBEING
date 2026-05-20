@@ -8,7 +8,9 @@ import DownloadedList from './components/DownloadedList'
 import VideoPlayer360 from './components/VideoPlayer360'
 import PlayerControls from './components/PlayerControls'
 import LoginScreen    from './components/LoginScreen'
+import SubuserPicker  from './components/SubuserPicker'
 import { Button } from '@/components/ui/button'
+import { cdnUrl } from '@/lib/utils'
 
 function loadFavorites() {
   try { return JSON.parse(localStorage.getItem('oroi-favorites') || '{}') }
@@ -41,8 +43,13 @@ export default function App() {
   const [favorites,      setFavorites]      = useState(loadFavorites)
   const [showControls,   setShowControls]   = useState(false)
   const [volume,         setVolume]         = useState(1)
-  const controlsTimer = useRef(null)
-  const playerRef     = useRef(null)
+  const [currentSubuser,    setCurrentSubuser]    = useState(null)
+  const [showSubuserPicker, setShowSubuserPicker] = useState(false)
+  const controlsTimer   = useRef(null)
+  const playerRef       = useRef(null)
+  const watchStartRef   = useRef(null)
+  const elapsedWatchRef = useRef(0)
+  const sessionIdRef    = useRef(null)
 
   const handlePlayerClick = useCallback(() => {
     setShowControls(true)
@@ -101,15 +108,45 @@ export default function App() {
     if (video.path) {
       url = `http://127.0.0.1:${streamPort}/stream?path=${encodeURIComponent(video.path)}`
     } else if (video.video_path || video.url) {
-      const cdnSrc = video.url ?? `https://CDN_DOMAIN/data/${video.video_path}`
+      const cdnSrc = video.url ?? cdnUrl(video.video_path)
       url = `http://127.0.0.1:${streamPort}/stream-remote?url=${encodeURIComponent(cdnSrc)}`
     } else {
       return
     }
+    elapsedWatchRef.current = 0
+    watchStartRef.current = Date.now()
     setCurrentVideo({ ...video, url })
     setIsPlaying(true)
     setAutoRotate(false)
     setShowControls(false)
+  }
+
+  function handleVideoEnded(duration) {
+    elapsedWatchRef.current = 0
+    watchStartRef.current = Date.now()
+    const gameTime = Math.round(duration ?? 0)
+    if (currentVideo?.id && gameTime > 0) {
+      window.oRoi.recordParticipant({
+        customerId:   user.id,
+        centroId:     user.centro_id,
+        videoId:      currentVideo.id,
+        subusuarioId: currentSubuser?.id ?? 0,
+        gameTime,
+      })
+    }
+  }
+
+  function togglePlayPause() {
+    if (isPlaying) {
+      if (watchStartRef.current !== null) {
+        elapsedWatchRef.current += (Date.now() - watchStartRef.current) / 1000
+        watchStartRef.current = null
+      }
+      setIsPlaying(false)
+    } else {
+      watchStartRef.current = Date.now()
+      setIsPlaying(true)
+    }
   }
 
   function handleStop() {
@@ -119,6 +156,20 @@ export default function App() {
 
   function doStop() {
     setConfirmStop(false)
+    if (watchStartRef.current !== null) {
+      elapsedWatchRef.current += (Date.now() - watchStartRef.current) / 1000
+      watchStartRef.current = null
+    }
+    const gameTime = Math.round(elapsedWatchRef.current)
+    if (currentVideo?.id && gameTime > 0) {
+      window.oRoi.recordParticipant({
+        customerId:   user.id,
+        centroId:     user.centro_id,
+        videoId:      currentVideo.id,
+        subusuarioId: currentSubuser?.id ?? 0,
+        gameTime,
+      })
+    }
     setIsPlaying(false)
     setCurrentVideo(null)
   }
@@ -126,6 +177,40 @@ export default function App() {
   function handleLogin(userData, creds) {
     if (creds) setSavedCreds(creds)
     setUser(userData)
+    setCurrentSubuser(null)
+    setShowSubuserPicker(true)
+  }
+
+  async function startSession(userData, subusuarioId) {
+    if (sessionIdRef.current) {
+      window.oRoi.updateSession({ sessionId: sessionIdRef.current })
+    }
+    const session = await window.oRoi.recordSession({
+      customerId:   userData.id,
+      centroId:     userData.centro_id,
+      subusuarioId: subusuarioId ?? 0,
+    })
+    sessionIdRef.current = session?.id ?? null
+  }
+
+  function handlePickSubuser(sub) {
+    setCurrentSubuser(sub)
+    setShowSubuserPicker(false)
+    startSession(user, sub.id)
+  }
+
+  function handleSkipSubuser() {
+    setCurrentSubuser(null)
+    setShowSubuserPicker(false)
+    startSession(user, 0)
+  }
+
+  function handleLogout() {
+    if (sessionIdRef.current) {
+      window.oRoi.updateSession({ sessionId: sessionIdRef.current })
+      sessionIdRef.current = null
+    }
+    setUser(null)
   }
 
   if (!user) {
@@ -133,15 +218,29 @@ export default function App() {
     return <LoginScreen onLogin={handleLogin} initialUsername={savedCreds?.username ?? ''} initialPassword={savedCreds?.password ?? ''} />
   }
 
+  if (showSubuserPicker) {
+    return (
+      <SubuserPicker
+        subusuarios={user.subusuarios ?? []}
+        current={currentSubuser}
+        onSelect={handlePickSubuser}
+        onSkip={handleSkipSubuser}
+        canCancel={currentSubuser !== null}
+      />
+    )
+  }
+
   const isInPlayer  = currentVideo !== null
   const currentNode = navStack.length > 0 ? navStack[navStack.length - 1] : null
 
   const sharedGridProps = {
     favorites,
-    onToggleFavorite: toggleFavorite,
-    onBack:           goBack,
-    onDownloaded:     openDownloaded,
-    onLogout:         () => setUser(null),
+    onToggleFavorite:  toggleFavorite,
+    onBack:            goBack,
+    onDownloaded:      openDownloaded,
+    onLogout:          handleLogout,
+    onSwitchSubuser:   () => setShowSubuserPicker(true),
+    currentSubuser,
   }
 
   const videoUrl = currentVideo?.url ?? null
@@ -211,6 +310,7 @@ export default function App() {
             autoRotate={autoRotate}
             volume={volume}
             onTimeUpdate={setVideoTime}
+            onEnded={handleVideoEnded}
             onPlayerClick={handlePlayerClick}
           />
           <PlayerControls
@@ -220,7 +320,7 @@ export default function App() {
             videoName={currentVideo?.name}
             currentTime={videoTime.currentTime}
             duration={videoTime.duration}
-            onPlayPause={() => setIsPlaying(p => !p)}
+            onPlayPause={togglePlayPause}
             onToggleAutoRotate={() => setAutoRotate(r => !r)}
             onVolumeChange={setVolume}
             onSeek={t => playerRef.current?.seekTo(t)}

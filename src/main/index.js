@@ -1,6 +1,7 @@
-import 'dotenv/config'
 import { app, BrowserWindow, ipcMain, safeStorage } from 'electron'
-import { join } from 'path'
+import { randomUUID } from 'crypto'
+import { join, dirname } from 'path'
+import dotenv from 'dotenv'
 import { readFileSync, writeFileSync } from 'fs'
 import { readdir, stat, mkdir, unlink, open } from 'fs/promises'
 import { exec } from 'child_process'
@@ -8,15 +9,34 @@ import { createStreamServer, closeStreamsForPath } from './streamServer.js'
 import { S3Client, GetObjectCommand } from 'removed'
 import { getSignedUrl } from 'removed'
 
+const isDev = process.env.NODE_ENV !== 'production'
+dotenv.config({
+  path: isDev
+    ? join(process.cwd(), '.env')
+    : join(dirname(process.execPath), '.env'),
+})
+
 app.commandLine.appendSwitch('js-flags', '--max-old-space-size=512')
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 // Fuerza decode de vídeo por software para que WebGL pueda leer los frames (evita DXVA)
 app.commandLine.appendSwitch('disable-accelerated-video-decode')
 app.commandLine.appendSwitch('disable-gpu-memory-buffer-video-frames')
 
-const isDev = !app.isPackaged
 let streamPort = 0
 let mainWindow = null
+let deviceId = null
+
+const DEVICE_ID_PATH = join(app.getPath('userData'), 'device-id.json')
+
+function getOrCreateDeviceId() {
+  try { return JSON.parse(readFileSync(DEVICE_ID_PATH, 'utf8')).id }
+  catch {
+    const hex = randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()
+    const id = `WB-${hex}-PC`
+    writeFileSync(DEVICE_ID_PATH, JSON.stringify({ id }))
+    return id
+  }
+}
 
 const CATEGORY_IDS = [
   'viajes', 'street-view', 'naturaleza', 'animales', 'relajacion',
@@ -77,6 +97,7 @@ async function createWindow() {
 }
 
 app.whenReady().then(async () => {
+  deviceId = getOrCreateDeviceId()
   try {
     streamPort = await createStreamServer()
     await ensureMediaFolders()
@@ -156,7 +177,7 @@ const s3Client  = new S3Client({
 
 // ── API config ────────────────────────────────────────────────────────────────
 
-const API_BASE    = 'http://localhost:8080'
+const API_BASE    = isDev ? 'http://localhost:8080' : 'https://api.oroi.eu'
 const API_USER_ID = 1
 const API_LANG    = 'es'
 
@@ -257,6 +278,67 @@ ipcMain.handle('api-get-videos', async (_, categoryId) => {
   } catch (e) {
     console.error('[API] getVideos:', e.message)
     return []
+  }
+})
+
+function localNow() {
+  const d = new Date()
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString().replace('T', ' ').slice(0, 19)
+}
+
+ipcMain.handle('api-record-session', async (_, { customerId, centroId, subusuarioId }) => {
+  try {
+    return await apiFetch('/api/v2/sessions/record', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_id:   customerId,
+        centro_id:     centroId,
+        subusuario_id: subusuarioId ?? 0,
+        serial:        deviceId,
+        started_at:    localNow(),
+      }),
+    })
+  } catch (e) {
+    console.error('[API] recordSession:', e.message)
+    return null
+  }
+})
+
+ipcMain.handle('api-update-session', async (_, { sessionId }) => {
+  try {
+    return await apiFetch('/api/v2/sessions/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id:       sessionId,
+        ended_at: localNow(),
+      }),
+    })
+  } catch (e) {
+    console.error('[API] updateSession:', e.message)
+    return null
+  }
+})
+
+ipcMain.handle('api-record-participant', async (_, { customerId, centroId, videoId, subusuarioId, gameTime }) => {
+  try {
+    return await apiFetch('/api/v2/participants/record', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_id:   customerId,
+        centro_id:     centroId,
+        video_id:      videoId,
+        subusuario_id: subusuarioId ?? 0,
+        gameTime:      Math.round(gameTime),
+        set_id:        deviceId,
+      }),
+    })
+  } catch (e) {
+    console.error('[API] recordParticipant:', e.message)
+    return null
   }
 })
 

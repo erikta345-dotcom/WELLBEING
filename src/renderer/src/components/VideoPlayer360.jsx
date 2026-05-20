@@ -5,7 +5,7 @@ const AUTO_ROTATE_SPEED    = 0.0004
 const ARROW_STEP           = 0.04
 const PROGRESS_THROTTLE_MS = 250   // Limita re-renders de la barra de progreso
 
-const VideoPlayer360 = forwardRef(function VideoPlayer360({ url, isPlaying, autoRotate, onTimeUpdate, onPlayerClick, volume = 1 }, ref) {
+const VideoPlayer360 = forwardRef(function VideoPlayer360({ url, isPlaying, autoRotate, onTimeUpdate, onEnded, onPlayerClick, volume = 1 }, ref) {
   const containerRef  = useRef(null)
   const stateRef      = useRef(null)
   const isPlayingRef  = useRef(isPlaying)
@@ -51,7 +51,7 @@ const VideoPlayer360 = forwardRef(function VideoPlayer360({ url, isPlaying, auto
     // ── Elemento <video> ──────────────────────────────────────────────────
     const video = document.createElement('video')
     video.crossOrigin = 'anonymous'  // Permite que WebGL lea los frames (CORS con el stream server)
-    video.loop        = true
+    video.loop        = false
     video.playsInline = true
     video.preload     = 'auto'
     video.volume = volume
@@ -117,6 +117,17 @@ const VideoPlayer360 = forwardRef(function VideoPlayer360({ url, isPlaying, auto
       lastProgressTime = now
       setProgress((video.currentTime / video.duration) * 100)
       onTimeUpdate?.({ currentTime: video.currentTime, duration: video.duration })
+    })
+
+    video.addEventListener('ended', () => {
+      if (cleaned) return
+      onEnded?.(video.duration)
+      video.currentTime = 0
+      if (isPlayingRef.current) {
+        video.play().catch(err => {
+          if (err.name !== 'AbortError') console.error('[Video] replay rechazado:', err)
+        })
+      }
     })
 
     // FIX #3: eliminado el fetch HEAD inútil — no bloqueaba el flujo ni corregía nada
