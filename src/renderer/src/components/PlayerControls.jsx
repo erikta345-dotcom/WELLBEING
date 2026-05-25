@@ -8,9 +8,9 @@ function fmt(s) {
   return `${m}:${sec}`
 }
 
-const btnBase = 'flex items-center justify-center rounded-full border cursor-pointer transition-all duration-150 active:scale-90 focus-visible:outline-2 focus-visible:outline-[#38c4d8] focus-visible:outline-offset-2 backdrop-blur-[8px]'
-const btnSm   = `${btnBase} w-11 h-11 bg-white/[0.10] border-white/[0.22] text-white hover:bg-[rgba(56,196,216,0.18)] hover:border-[rgba(56,196,216,0.45)] hover:text-[#38c4d8] hover:shadow-[0_0_14px_rgba(56,196,216,0.20)]`
-const btnLg   = `${btnBase} w-[62px] h-[62px] bg-white/[0.16] border-white/[0.38] text-white hover:bg-[rgba(56,196,216,0.22)] hover:border-[rgba(56,196,216,0.65)] hover:shadow-[0_0_28px_rgba(56,196,216,0.28)] hover:text-[#38c4d8]`
+const btnBase = 'flex items-center justify-center rounded-full border cursor-pointer transition-all duration-150 active:scale-90 focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2 backdrop-blur-[8px]'
+const btnSm   = `${btnBase} w-11 h-11 bg-white/[0.10] border-white/[0.22] text-white hover:bg-[rgb(var(--color-primary-rgb)/0.18)] hover:border-[rgb(var(--color-primary-rgb)/0.45)] hover:text-[var(--color-primary)] hover:shadow-[0_0_14px_rgb(var(--color-primary-rgb)/0.20)]`
+const btnLg   = `${btnBase} w-[62px] h-[62px] bg-white/[0.16] border-white/[0.38] text-white hover:bg-[rgb(var(--color-primary-rgb)/0.22)] hover:border-[rgb(var(--color-primary-rgb)/0.65)] hover:shadow-[0_0_28px_rgb(var(--color-primary-rgb)/0.28)] hover:text-[var(--color-primary)]`
 
 export default function PlayerControls({
   isPlaying, autoRotate, videoName, currentTime, duration,
@@ -58,7 +58,7 @@ export default function PlayerControls({
             >
               <span className="flex flex-col items-center gap-px leading-none">
                 <SkipBack className="w-4 h-4" />
-                <span className="text-[9px] font-bold tracking-[0.06em] text-[rgba(56,196,216,0.90)]">10</span>
+                <span className="text-[9px] font-bold tracking-[0.06em]" style={{ color: 'rgb(var(--color-primary-rgb)/0.90)' }}>10</span>
               </span>
             </button>
 
@@ -79,7 +79,7 @@ export default function PlayerControls({
             >
               <span className="flex flex-col items-center gap-px leading-none">
                 <SkipForward className="w-4 h-4" />
-                <span className="text-[9px] font-bold tracking-[0.06em] text-[rgba(56,196,216,0.90)]">10</span>
+                <span className="text-[9px] font-bold tracking-[0.06em]" style={{ color: 'rgb(var(--color-primary-rgb)/0.90)' }}>10</span>
               </span>
             </button>
 
