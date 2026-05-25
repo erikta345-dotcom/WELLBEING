@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('oRoi', {
   recordSession:       (params)     => ipcRenderer.invoke('api-record-session', params),
   updateSession:       (params)     => ipcRenderer.invoke('api-update-session', params),
   recordParticipant:   (params)     => ipcRenderer.invoke('api-record-participant', params),
+  setCurrentUser:      (userId)     => ipcRenderer.invoke('set-current-user', userId),
   login:               (creds)      => ipcRenderer.invoke('api-login', creds),
   loadCredentials:     ()           => ipcRenderer.invoke('load-credentials'),
   saveCredentials:     (creds)      => ipcRenderer.invoke('save-credentials', creds),

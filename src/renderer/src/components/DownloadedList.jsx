@@ -103,7 +103,7 @@ export default function DownloadedList({ onPlay }) {
 
         {loading ? (
           <div className="dl-state">
-            <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid rgba(56,196,216,0.15)', borderTopColor: '#38c4d8', animation: 'spin 0.8s linear infinite' }} />
+            <div style={{ width: 40, height: 40, borderRadius: '50%', border: '3px solid rgb(var(--color-primary-rgb)/0.15)', borderTopColor: 'var(--color-primary)', animation: 'spin 0.8s linear infinite' }} />
             <p>Cargando…</p>
           </div>
         ) : completedVideos.length === 0 && downloadingVideos.length === 0 ? (
@@ -124,7 +124,7 @@ export default function DownloadedList({ onPlay }) {
                       <div className="dl-row__progress-fill" style={{ width: `${pct >= 0 ? pct : 0}%` }} />
                     </div>
                   </div>
-                  <span style={{ fontSize: 13, color: '#38c4d8', fontWeight: 700, flexShrink: 0 }}>
+                  <span style={{ fontSize: 13, color: 'var(--color-primary)', fontWeight: 700, flexShrink: 0 }}>
                     {pct >= 0 ? `${pct}%` : '…'}
                   </span>
                 </div>

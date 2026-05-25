@@ -11,6 +11,7 @@ import LoginScreen    from './components/LoginScreen'
 import SubuserPicker  from './components/SubuserPicker'
 import { Button } from '@/components/ui/button'
 import { cdnUrl } from '@/lib/utils'
+import { applyBranding } from '@/lib/branding'
 
 function loadFavorites() {
   try { return JSON.parse(localStorage.getItem('oroi-favorites') || '{}') }
@@ -176,6 +177,8 @@ export default function App() {
 
   function handleLogin(userData, creds) {
     if (creds) setSavedCreds(creds)
+    applyBranding(userData.company)
+    window.oRoi.setCurrentUser(userData.id)
     setUser(userData)
     setCurrentSubuser(null)
     setShowSubuserPicker(true)

@@ -128,7 +128,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
 
   const homeBtn = (
     <button
-      className="flex items-center justify-center w-14 h-14 rounded-full bg-white/[0.06] border border-white/[0.12] text-white/70 cursor-pointer transition-all hover:bg-[rgba(56,196,216,0.12)] hover:border-[rgba(56,196,216,0.40)] hover:text-[#38c4d8] hover:shadow-[0_0_14px_rgba(56,196,216,0.16)] focus-visible:ring-2 focus-visible:ring-[#38c4d8]"
+      className="flex items-center justify-center w-14 h-14 rounded-full bg-white/[0.06] border border-white/[0.12] text-white/70 cursor-pointer transition-all hover:bg-[rgb(var(--color-primary-rgb)/0.12)] hover:border-[rgb(var(--color-primary-rgb)/0.40)] hover:text-[var(--color-primary)] hover:shadow-[0_0_14px_rgb(var(--color-primary-rgb)/0.16)] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
       onClick={onHome}
       aria-label="Inicio"
     >
@@ -205,8 +205,8 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
                 <div className="video-card-play-indicator absolute inset-0 flex flex-col items-center justify-center z-[5] gap-2">
                   {isDownloading ? (
                     <>
-                      <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid rgba(56,196,216,0.25)', borderTopColor: '#38c4d8', animation: 'spin 0.8s linear infinite' }} />
-                      <span style={{ fontSize: 13, fontWeight: 700, color: '#38c4d8' }}>{dlProgress >= 0 ? `${dlProgress}%` : '…'}</span>
+                      <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid rgb(var(--color-primary-rgb)/0.25)', borderTopColor: 'var(--color-primary)', animation: 'spin 0.8s linear infinite' }} />
+                      <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-primary)' }}>{dlProgress >= 0 ? `${dlProgress}%` : '…'}</span>
                       <button
                         style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer' }}
                         onClick={e => { e.stopPropagation(); handleCancel(v) }}
@@ -243,7 +243,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
           {toasts.map(t => (
             <div key={t.id} style={{
               background: 'rgba(14,26,40,0.97)',
-              border: '1px solid rgba(56,196,216,0.5)',
+              border: '1px solid rgb(var(--color-primary-rgb)/0.5)',
               borderRadius: 16,
               padding: '20px 36px',
               color: '#fff',
@@ -255,8 +255,8 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
               gap: 14,
               animation: 'fadeInUp 0.25s ease',
             }}>
-              <span style={{ color: '#38c4d8', fontSize: 26 }}>✓</span>
-              <span><span style={{ color: '#38c4d8' }}>{t.name}</span> descargado</span>
+              <span style={{ color: 'var(--color-primary)', fontSize: 26 }}>✓</span>
+              <span><span style={{ color: 'var(--color-primary)' }}>{t.name}</span> descargado</span>
             </div>
           ))}
         </div>

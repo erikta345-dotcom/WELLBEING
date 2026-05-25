@@ -46,7 +46,7 @@ export default function CategoryGrid({ categories = EMPTY_CATEGORIES, onSelect, 
               )}
               <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
               {cat.video_count > 0 && (
-                <span className="absolute top-2.5 left-2.5 z-10 flex items-center justify-center min-w-[36px] h-7 px-3 rounded-lg bg-[rgba(6,10,18,0.72)] border border-[rgba(56,196,216,0.45)] text-[#38c4d8] text-[13px] font-black backdrop-blur-[6px] shadow-[0_0_10px_rgba(56,196,216,0.25)]">
+                <span className="absolute top-2.5 left-2.5 z-10 flex items-center justify-center min-w-[36px] h-7 px-3 rounded-lg bg-[rgba(6,10,18,0.72)] border border-[rgb(var(--color-primary-rgb)/0.45)] text-[var(--color-primary)] text-[13px] font-black backdrop-blur-[6px] shadow-[0_0_10px_rgb(var(--color-primary-rgb)/0.25)]">
                   {cat.video_count}
                 </span>
               )}

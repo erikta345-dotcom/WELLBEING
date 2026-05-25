@@ -24,7 +24,7 @@ export default function SubuserPicker({ subusuarios = [], current, onSelect, onS
 
       <div className="subuser-inner">
         <span className="login-logo__text" style={{ fontSize: 28, letterSpacing: '0.06em' }}>
-          oRoi <span style={{ color: '#38c4d8', fontWeight: 900 }}>360°</span>
+          oRoi <span style={{ color: 'var(--color-primary)', fontWeight: 900 }}>360°</span>
         </span>
 
         <div className="subuser-footer">

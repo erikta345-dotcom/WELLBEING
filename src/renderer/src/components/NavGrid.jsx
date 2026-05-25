@@ -6,7 +6,7 @@ import { cdnUrl } from '@/lib/utils'
 
 const homeIconBtn = (onClick) => (
   <button
-    className="flex items-center justify-center w-14 h-14 rounded-full bg-white/[0.06] border border-white/[0.12] text-white/70 cursor-pointer transition-all hover:bg-[rgba(56,196,216,0.12)] hover:border-[rgba(56,196,216,0.40)] hover:text-[#38c4d8] hover:shadow-[0_0_14px_rgba(56,196,216,0.16)] focus-visible:ring-2 focus-visible:ring-[#38c4d8]"
+    className="flex items-center justify-center w-14 h-14 rounded-full bg-white/[0.06] border border-white/[0.12] text-white/70 cursor-pointer transition-all hover:bg-[rgb(var(--color-primary-rgb)/0.12)] hover:border-[rgb(var(--color-primary-rgb)/0.40)] hover:text-[var(--color-primary)] hover:shadow-[0_0_14px_rgb(var(--color-primary-rgb)/0.16)] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
     onClick={onClick}
     aria-label="Inicio"
   >
@@ -63,7 +63,7 @@ export default function NavGrid({ items, onSelect, onHome, onBack, onDownloaded,
               )}
               <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
               {item.video_count > 0 && (
-                <span className="absolute top-2.5 left-2.5 z-10 flex items-center justify-center min-w-[36px] h-7 px-3 rounded-lg bg-[rgba(6,10,18,0.72)] border border-[rgba(56,196,216,0.45)] text-[#38c4d8] text-[13px] font-black backdrop-blur-[6px] shadow-[0_0_10px_rgba(56,196,216,0.25)]">
+                <span className="absolute top-2.5 left-2.5 z-10 flex items-center justify-center min-w-[36px] h-7 px-3 rounded-lg bg-[rgba(6,10,18,0.72)] border border-[rgb(var(--color-primary-rgb)/0.45)] text-[var(--color-primary)] text-[13px] font-black backdrop-blur-[6px] shadow-[0_0_10px_rgb(var(--color-primary-rgb)/0.25)]">
                   {item.video_count}
                 </span>
               )}

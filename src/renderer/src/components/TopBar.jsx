@@ -4,12 +4,12 @@ export default function TopBar({ view, canGoBack, onHome, onBack, onDownloaded, 
   const iconBtn = (active) =>
     `flex items-center gap-[7px] text-[13px] font-semibold rounded-full px-4 py-2 border cursor-pointer tracking-wide transition-all duration-150 ${
       active
-        ? 'text-[#38c4d8] bg-[rgba(56,196,216,0.10)] border-[rgba(56,196,216,0.28)] shadow-[0_0_12px_rgba(56,196,216,0.10)]'
+        ? 'text-[var(--color-primary)] bg-[rgb(var(--color-primary-rgb)/0.10)] border-[rgb(var(--color-primary-rgb)/0.28)] shadow-[0_0_12px_rgb(var(--color-primary-rgb)/0.10)]'
         : 'text-white/45 bg-transparent border-transparent hover:text-white/80 hover:bg-white/[0.06]'
     }`
 
   return (
-    <header className="relative flex items-center justify-between h-16 shrink-0 z-[90] backdrop-blur-[16px] bg-[rgba(6,10,18,0.92)] border-b border-white/[0.07] shadow-[0_1px_0_rgba(56,196,216,0.06),0_4px_24px_rgba(0,0,0,0.4)]" style={{ paddingLeft: 80, paddingRight: 20 }}>
+    <header className="relative flex items-center justify-between h-16 shrink-0 z-[90] backdrop-blur-[16px] bg-[rgba(6,10,18,0.92)] border-b border-white/[0.07] shadow-[0_1px_0_rgb(var(--color-primary-rgb)/0.06),0_4px_24px_rgba(0,0,0,0.4)]" style={{ paddingLeft: 80, paddingRight: 20 }}>
 
       {/* Left */}
       <div className="flex items-center gap-3">
@@ -33,13 +33,13 @@ export default function TopBar({ view, canGoBack, onHome, onBack, onDownloaded, 
       {/* Center — absolute true 50% */}
       <span
         className="absolute left-1/2 -translate-x-1/2 text-[22px] font-extrabold tracking-[0.04em] select-none cursor-pointer text-white/90"
-        style={{ textShadow: '0 0 24px rgba(56,196,216,0.35)' }}
+        style={{ textShadow: '0 0 24px rgb(var(--color-primary-rgb)/0.35)' }}
         onClick={onHome}
         role="button"
         tabIndex={0}
         onKeyDown={e => e.key === 'Enter' && onHome()}
       >
-        oRoi <span className="text-[#38c4d8] font-black">360°</span>
+        oRoi <span className="text-[var(--color-primary)] font-black">360°</span>
       </span>
 
       {/* Right */}

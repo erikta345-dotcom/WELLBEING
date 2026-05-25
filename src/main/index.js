@@ -9,7 +9,7 @@ import { createStreamServer, closeStreamsForPath } from './streamServer.js'
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
-const isDev = process.env.NODE_ENV !== 'production'
+const isDev = !app.isPackaged
 dotenv.config({
   path: isDev
     ? join(process.cwd(), '.env')
@@ -46,8 +46,10 @@ const CATEGORY_IDS = [
 
 // ── Carpeta oculta de medios ──────────────────────────────────────────────────
 
+let currentUserId = 'shared'
+
 function getMediaFolder() {
-  return join(app.getPath('appData'), 'oRoi', 'media')
+  return join(app.getPath('appData'), 'oRoi', 'media', String(currentUserId))
 }
 
 function getCategoryFolder(categoryId) {
@@ -177,7 +179,7 @@ const s3Client  = new S3Client({
 
 // ── API config ────────────────────────────────────────────────────────────────
 
-const API_BASE    = isDev ? 'http://localhost:8080' : 'https://api.oroi.eu'
+const API_BASE    = isDev ? 'http://localhost:8080' : 'https://backend.oroi.eu'
 const API_USER_ID = 1
 const API_LANG    = 'es'
 
@@ -222,6 +224,11 @@ ipcMain.handle('save-credentials', (_, { username, password }) => {
   } catch (e) {
     console.error('[Auth] save credentials:', e.message)
   }
+})
+
+ipcMain.handle('set-current-user', async (_, userId) => {
+  currentUserId = String(userId)
+  await ensureMediaFolders()
 })
 
 ipcMain.handle('api-login', async (_, { username, password, language }) => {
