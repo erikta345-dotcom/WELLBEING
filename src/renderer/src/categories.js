@@ -9,12 +9,19 @@ export function countVideos(node) {
   return direct + kids(node).reduce((sum, c) => sum + countVideos(c), 0)
 }
 
-export function parseNode(node) {
-  const children = kids(node).map(parseNode);
-  const videos = (node.videos || []).filter(v => v.video_path)
+export function resolveName(node, lang = 'es') {
+  return node.translations?.[lang] ?? node.name ?? ''
+}
+
+export function parseNode(node, lang = 'es') {
+  const children = kids(node).map(n => parseNode(n, lang))
+  const videos = (node.videos || []).filter(v => v.video_path).map(v => ({
+    ...v,
+    name: resolveName(v, lang),
+  }))
   return {
     id: node.id,
-    name: node.name,
+    name: resolveName(node, lang),
     thumbnail: node.thumbnail,
     background_image: node.background_image,
     children,
@@ -24,23 +31,28 @@ export function parseNode(node) {
   };
 }
 
-let sourcePlaylists = (data.set.level?.playlists || data.set.playlists || []).filter(p => p.id !== 655);
+export function buildCategoriesFromSet(set, lang = 'es') {
+  let sourcePlaylists = (set.level?.playlists || set.playlists || []).filter(p => p.id !== 655)
 
-const placesLevel = data.set.level?.sublevels?.find(l => l.id === 22);
-if (placesLevel) {
-  sourcePlaylists.unshift({
-    id: -22,
-    name: placesLevel.name,
-    playlists: placesLevel.playlists,
-    sublevels: placesLevel.sublevels,
-    videos: [],
-    thumbnail: placesLevel.thumbnail,
-    background_image: placesLevel.background_image
-  });
+  const placesLevel = set.level?.sublevels?.find(l => l.id === 22)
+  if (placesLevel) {
+    sourcePlaylists.unshift({
+      id: -22,
+      name: placesLevel.name,
+      translations: placesLevel.translations,
+      playlists: placesLevel.playlists,
+      sublevels: placesLevel.sublevels,
+      videos: [],
+      thumbnail: placesLevel.thumbnail,
+      background_image: placesLevel.background_image
+    })
+  }
+
+  return sourcePlaylists.reduce((acc, item) => {
+    const cat = parseNode(item, lang)
+    if (cat && cat.name) acc.push(cat)
+    return acc
+  }, [])
 }
 
-export const CATEGORIES = sourcePlaylists.reduce((acc, item) => {
-  const cat = parseNode(item)
-  if (cat && cat.name) acc.push(cat)
-  return acc
-}, [])
+export const CATEGORIES = buildCategoriesFromSet(data.set)
