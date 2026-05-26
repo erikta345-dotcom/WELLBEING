@@ -1,15 +1,15 @@
 import data from './data.json' with { type: 'json' };
 
-function kids(node) {
+export function kids(node) {
   return [...(node.playlists || []), ...(node.sublevels || [])]
 }
 
-function countVideos(node) {
+export function countVideos(node) {
   const direct = (node.videos || []).filter(v => v.video_path).length
   return direct + kids(node).reduce((sum, c) => sum + countVideos(c), 0)
 }
 
-function parseNode(node) {
+export function parseNode(node) {
   const children = kids(node).map(parseNode);
   const videos = (node.videos || []).filter(v => v.video_path)
   return {

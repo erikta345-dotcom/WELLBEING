@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from 'fs'
 import { readdir, stat, mkdir, unlink, open } from 'fs/promises'
 import { exec } from 'child_process'
 import { createStreamServer, closeStreamsForPath } from './streamServer.js'
+import { sanitizeName, localNow, sendParticipantStats, sendSessionStats } from './utils.js'
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 
@@ -160,10 +161,6 @@ async function scanFolder(folder, categoryId) {
 
 // ── S3 config ────────────────────────────────────────────────────────────────
 
-function sanitizeName(name) {
-  return (name ?? '').replace(/[^\w\s-]/g, '').replace(/\s+/g, '_').trim().slice(0, 80) || 'video'
-}
-
 const downloadAborts = new Map()
 const activeDownloadMeta = new Map() // videoId → { path, name }
 
@@ -288,25 +285,9 @@ ipcMain.handle('api-get-videos', async (_, categoryId) => {
   }
 })
 
-function localNow() {
-  const d = new Date()
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
-    .toISOString().replace('T', ' ').slice(0, 19)
-}
-
 ipcMain.handle('api-record-session', async (_, { customerId, centroId, subusuarioId }) => {
   try {
-    return await apiFetch('/api/v2/sessions/record', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        customer_id:   customerId,
-        centro_id:     centroId,
-        subusuario_id: subusuarioId ?? 0,
-        serial:        deviceId,
-        started_at:    localNow(),
-      }),
-    })
+    return await sendSessionStats(apiFetch, { customerId, centroId, subusuarioId, deviceId, startedAt: localNow() })
   } catch (e) {
     console.error('[API] recordSession:', e.message)
     return null
@@ -329,20 +310,9 @@ ipcMain.handle('api-update-session', async (_, { sessionId }) => {
   }
 })
 
-ipcMain.handle('api-record-participant', async (_, { customerId, centroId, videoId, subusuarioId, gameTime }) => {
+ipcMain.handle('api-record-participant', async (_, params) => {
   try {
-    return await apiFetch('/api/v2/participants/record', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        customer_id:   customerId,
-        centro_id:     centroId,
-        video_id:      videoId,
-        subusuario_id: subusuarioId ?? 0,
-        gameTime:      Math.round(gameTime),
-        set_id:        deviceId,
-      }),
-    })
+    return await sendParticipantStats(apiFetch, params)
   } catch (e) {
     console.error('[API] recordParticipant:', e.message)
     return null
