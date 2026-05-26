@@ -12,21 +12,16 @@ import SubuserPicker  from './components/SubuserPicker'
 import { Button } from '@/components/ui/button'
 import { cdnUrl } from '@/lib/utils'
 import { applyBranding } from '@/lib/branding'
+import { norm, findLocal as findLocalNode } from '@/lib/treeUtils'
+import { calcGameTime } from '@/lib/watchTime'
 
 function loadFavorites() {
   try { return JSON.parse(localStorage.getItem('oroi-favorites') || '{}') }
   catch { return {} }
 }
 
-function norm(s) {
-  return (s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-}
 function findLocal(name, nodes = CATEGORIES) {
-  for (const n of nodes) {
-    if (norm(n.name) === norm(name)) return n
-    if (n.children) { const f = findLocal(name, n.children); if (f) return f }
-  }
-  return null
+  return findLocalNode(name, nodes)
 }
 
 export default function App() {
@@ -123,9 +118,9 @@ export default function App() {
   }
 
   function handleVideoEnded(duration) {
+    const gameTime = calcGameTime(elapsedWatchRef.current, watchStartRef.current)
     elapsedWatchRef.current = 0
-    watchStartRef.current = Date.now()
-    const gameTime = Math.round(duration ?? 0)
+    watchStartRef.current = null
     if (currentVideo?.id && gameTime > 0) {
       window.oRoi.recordParticipant({
         customerId:   user.id,
@@ -133,8 +128,11 @@ export default function App() {
         videoId:      currentVideo.id,
         subusuarioId: currentSubuser?.id ?? 0,
         gameTime,
+        setId:        user.set?.id,
       })
     }
+    setIsPlaying(false)
+    setCurrentVideo(null)
   }
 
   function togglePlayPause() {
@@ -157,11 +155,9 @@ export default function App() {
 
   function doStop() {
     setConfirmStop(false)
-    if (watchStartRef.current !== null) {
-      elapsedWatchRef.current += (Date.now() - watchStartRef.current) / 1000
-      watchStartRef.current = null
-    }
-    const gameTime = Math.round(elapsedWatchRef.current)
+    const gameTime = calcGameTime(elapsedWatchRef.current, watchStartRef.current)
+    elapsedWatchRef.current = 0
+    watchStartRef.current = null
     if (currentVideo?.id && gameTime > 0) {
       window.oRoi.recordParticipant({
         customerId:   user.id,
@@ -169,6 +165,7 @@ export default function App() {
         videoId:      currentVideo.id,
         subusuarioId: currentSubuser?.id ?? 0,
         gameTime,
+        setId:        user.set?.id,
       })
     }
     setIsPlaying(false)
@@ -312,6 +309,7 @@ export default function App() {
             isPlaying={isPlaying}
             autoRotate={autoRotate}
             volume={volume}
+            loop={currentVideo?.loop ?? false}
             onTimeUpdate={setVideoTime}
             onEnded={handleVideoEnded}
             onPlayerClick={handlePlayerClick}
