@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { CATEGORIES } from './categories'
+import { CATEGORIES, buildCategoriesFromSet } from './categories'
 import TopBar         from './components/TopBar'
 import CategoryGrid   from './components/CategoryGrid'
 import NavGrid        from './components/NavGrid'
@@ -29,7 +29,7 @@ export default function App() {
   const [savedCreds,     setSavedCreds]     = useState(undefined)
   const [streamPort,     setStreamPort]     = useState(null)
   const [navStack,       setNavStack]       = useState([])
-  const categories = CATEGORIES
+  const [categories,     setCategories]     = useState(CATEGORIES)
   const [showDownloaded, setShowDownloaded] = useState(false)
   const [currentVideo,   setCurrentVideo]   = useState(null)
   const [isPlaying,      setIsPlaying]      = useState(false)
@@ -72,7 +72,7 @@ export default function App() {
       try {
         const raw = await window.oRoi.apiGetSubcategories(node.id)
         const children = raw.map(c => {
-          const local = findLocal(c.name)
+          const local = findLocal(c.name, categories)
           return { ...c, flag: local?.flag ?? c.flag, icon: local?.icon ?? c.icon }
         })
         enriched.children = children
@@ -176,6 +176,7 @@ export default function App() {
     if (creds) setSavedCreds(creds)
     applyBranding(userData.company)
     window.oRoi.setCurrentUser(userData.id)
+    if (userData.set) setCategories(buildCategoriesFromSet(userData.set))
     setUser(userData)
     setCurrentSubuser(null)
     setShowSubuserPicker(true)
@@ -211,6 +212,7 @@ export default function App() {
       sessionIdRef.current = null
     }
     setUser(null)
+    setCategories(CATEGORIES)
   }
 
   if (!user) {

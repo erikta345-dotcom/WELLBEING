@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { countVideos, parseNode } from '../categories.js'
+import { countVideos, parseNode, buildCategoriesFromSet } from '../categories.js'
 
 describe('countVideos', () => {
   it('counts direct videos with video_path', () => {
@@ -64,5 +64,90 @@ describe('parseNode', () => {
       playlists: [], sublevels: [],
     }
     expect(parseNode(raw).videos).toHaveLength(1)
+  })
+})
+
+describe('buildCategoriesFromSet', () => {
+  function makeSet(playlists = [], sublevels = []) {
+    return { level: { playlists, sublevels } }
+  }
+
+  it('returns categories from set.level.playlists', () => {
+    const set = makeSet([
+      { id: 1, name: 'Arts', videos: [{ video_path: 'a.mp4' }], playlists: [], sublevels: [] },
+      { id: 2, name: 'Nature', videos: [], playlists: [], sublevels: [] },
+    ])
+    const cats = buildCategoriesFromSet(set)
+    expect(cats.map(c => c.name)).toEqual(['Arts', 'Nature'])
+  })
+
+  it('filters out playlist id=655', () => {
+    const set = makeSet([
+      { id: 655, name: 'Hidden', videos: [], playlists: [], sublevels: [] },
+      { id: 1, name: 'Visible', videos: [], playlists: [], sublevels: [] },
+    ])
+    const cats = buildCategoriesFromSet(set)
+    expect(cats.map(c => c.id)).not.toContain(655)
+    expect(cats).toHaveLength(1)
+  })
+
+  it('prepends places sublevel (id=22) as first category', () => {
+    const set = makeSet(
+      [{ id: 1, name: 'Arts', videos: [], playlists: [], sublevels: [] }],
+      [{ id: 22, name: 'Lugares', playlists: [], sublevels: [], videos: [], thumbnail: null, background_image: null }]
+    )
+    const cats = buildCategoriesFromSet(set)
+    expect(cats[0].name).toBe('Lugares')
+    expect(cats[0].id).toBe(-22)
+  })
+
+  it('falls back to set.playlists when no level', () => {
+    const set = {
+      playlists: [{ id: 5, name: 'Relajacion', videos: [], playlists: [], sublevels: [] }],
+    }
+    const cats = buildCategoriesFromSet(set)
+    expect(cats[0].name).toBe('Relajacion')
+  })
+
+  it('different set produces different categories — España vs Francia', () => {
+    const españa  = makeSet([{ id: 10, name: 'Flamenco', videos: [], playlists: [], sublevels: [] }])
+    const francia = makeSet([{ id: 20, name: 'Baguette', videos: [], playlists: [], sublevels: [] }])
+    const catsES = buildCategoriesFromSet(españa)
+    const catsFR = buildCategoriesFromSet(francia)
+    expect(catsES[0].name).toBe('Flamenco')
+    expect(catsFR[0].name).toBe('Baguette')
+    expect(catsES).not.toEqual(catsFR)
+  })
+
+  it('resolves translated name over raw key name', () => {
+    const set = makeSet([{
+      id: 1, name: 'arts',
+      translations: { es: 'Artes musicales y escénicas', fr: 'Art et Culture' },
+      videos: [], playlists: [], sublevels: [],
+    }])
+    expect(buildCategoriesFromSet(set, 'es')[0].name).toBe('Artes musicales y escénicas')
+    expect(buildCategoriesFromSet(set, 'fr')[0].name).toBe('Art et Culture')
+  })
+
+  it('falls back to raw name when translations null', () => {
+    const set = makeSet([{
+      id: 2, name: 'nature', translations: null,
+      videos: [], playlists: [], sublevels: [],
+    }])
+    expect(buildCategoriesFromSet(set)[0].name).toBe('nature')
+  })
+
+  it('resolves video names from translations', () => {
+    const set = makeSet([{
+      id: 1, name: 'Arts', translations: null,
+      videos: [{
+        video_path: 'v.mp4',
+        name: null,
+        translations: { es: 'Nombre en Español', fr: 'Nom en Français' },
+      }],
+      playlists: [], sublevels: [],
+    }])
+    const cats = buildCategoriesFromSet(set, 'es')
+    expect(cats[0].videos[0].name).toBe('Nombre en Español')
   })
 })
