@@ -137,17 +137,17 @@ describe('buildCategoriesFromSet', () => {
     expect(buildCategoriesFromSet(set)[0].name).toBe('nature')
   })
 
-  it('resolves video names from translations', () => {
+  it('keeps raw video name (with language suffix visible)', () => {
     const set = makeSet([{
       id: 1, name: 'Arts', translations: null,
       videos: [{
         video_path: 'v.mp4',
-        name: null,
+        name: 'Video_ES',
         translations: { es: 'Nombre en Español', fr: 'Nom en Français' },
       }],
       playlists: [], sublevels: [],
     }])
     const cats = buildCategoriesFromSet(set, 'es')
-    expect(cats[0].videos[0].name).toBe('Nombre en Español')
+    expect(cats[0].videos[0].name).toBe('Video_ES')
   })
 })

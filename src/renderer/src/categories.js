@@ -10,14 +10,15 @@ export function countVideos(node) {
 }
 
 export function resolveName(node, lang = 'es') {
-  return node.translations?.[lang] ?? node.name ?? ''
+  const name = node.translations?.[lang] ?? node.name ?? ''
+  return name.replace(/_NULL$/i, '')
 }
 
 export function parseNode(node, lang = 'es') {
   const children = kids(node).map(n => parseNode(n, lang))
   const videos = (node.videos || []).filter(v => v.video_path).map(v => ({
     ...v,
-    name: resolveName(v, lang),
+    name: (v.name || '').replace(/_NULL$/i, ''),
   }))
   return {
     id: node.id,
