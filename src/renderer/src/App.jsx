@@ -176,7 +176,10 @@ export default function App() {
     if (creds) setSavedCreds(creds)
     applyBranding(userData.company)
     window.oRoi.setCurrentUser(userData.id)
-    if (userData.set) setCategories(buildCategoriesFromSet(userData.set))
+    if (userData.set) {
+      const apiCats = buildCategoriesFromSet(userData.set)
+      if (apiCats.length > 0) setCategories(apiCats)
+    }
     setUser(userData)
     setCurrentSubuser(null)
     setShowSubuserPicker(true)
@@ -249,7 +252,6 @@ export default function App() {
 
   return (
     <div className="app">
-
       {/* TopBar solo en la vista "Descargados" */}
       {!isInPlayer && showDownloaded && (
         <TopBar
