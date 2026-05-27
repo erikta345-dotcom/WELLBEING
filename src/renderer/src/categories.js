@@ -1,5 +1,3 @@
-import data from './data.json' with { type: 'json' };
-
 export function kids(node) {
   return [...(node.playlists || []), ...(node.sublevels || [])]
 }
@@ -55,5 +53,3 @@ export function buildCategoriesFromSet(set, lang = 'es') {
     return acc
   }, [])
 }
-
-export const CATEGORIES = buildCategoriesFromSet(data.set)

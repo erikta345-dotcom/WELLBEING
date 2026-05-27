@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
-import { CATEGORIES } from '../categories'
 
-function findCategory(id) {
-  for (const cat of CATEGORIES) {
+function findCategory(id, categories) {
+  for (const cat of categories) {
     if (cat.id === id) return cat
     if (cat.children) {
       for (const child of cat.children) {
@@ -17,7 +16,7 @@ function findCategory(id) {
   return null
 }
 
-export default function DownloadedList({ onPlay }) {
+export default function DownloadedList({ onPlay, categories = [] }) {
   const [videos,      setVideos]      = useState([])
   const [loading,     setLoading]     = useState(true)
   const [deleting,    setDeleting]    = useState(null)
@@ -131,7 +130,7 @@ export default function DownloadedList({ onPlay }) {
               )
             })}
             {completedVideos.map((v, i) => {
-              const cat = findCategory(v.categoryId)
+              const cat = findCategory(v.categoryId, categories)
               return (
                 <div
                   key={v.path}

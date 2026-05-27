@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { CATEGORIES, buildCategoriesFromSet } from './categories'
+import { buildCategoriesFromSet } from './categories'
 import TopBar         from './components/TopBar'
 import CategoryGrid   from './components/CategoryGrid'
 import NavGrid        from './components/NavGrid'
@@ -20,7 +20,7 @@ function loadFavorites() {
   catch { return {} }
 }
 
-function findLocal(name, nodes = CATEGORIES) {
+function findLocal(name, nodes = []) {
   return findLocalNode(name, nodes)
 }
 
@@ -29,7 +29,7 @@ export default function App() {
   const [savedCreds,     setSavedCreds]     = useState(undefined)
   const [streamPort,     setStreamPort]     = useState(null)
   const [navStack,       setNavStack]       = useState([])
-  const [categories,     setCategories]     = useState(CATEGORIES)
+  const [categories,     setCategories]     = useState([])
   const [showDownloaded, setShowDownloaded] = useState(false)
   const [currentVideo,   setCurrentVideo]   = useState(null)
   const [isPlaying,      setIsPlaying]      = useState(false)
@@ -215,7 +215,7 @@ export default function App() {
       sessionIdRef.current = null
     }
     setUser(null)
-    setCategories(CATEGORIES)
+    setCategories([])
   }
 
   if (!user) {
@@ -301,7 +301,7 @@ export default function App() {
 
       {/* Descargados */}
       {!isInPlayer && showDownloaded && (
-        <DownloadedList onPlay={playVideo} />
+        <DownloadedList onPlay={playVideo} categories={categories} />
       )}
 
       {/* Reproductor 360° */}
