@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react'
 import { useT } from '@/lib/i18n'
 
-export default function SubuserPicker({ subusuarios = [], current, onSelect, onSkip, canCancel }) {
+const EMPTY_SUBUSUARIOS = []
+
+export default function SubuserPicker({ subusuarios = EMPTY_SUBUSUARIOS, current, onSelect, onSkip, canCancel }) {
   const { t } = useT()
   const [query, setQuery] = useState('')
   const [open,  setOpen]  = useState(false)
@@ -30,9 +32,9 @@ export default function SubuserPicker({ subusuarios = [], current, onSelect, onS
         </span>
 
         <div className="subuser-footer">
-          <button className="subuser-skip" onClick={onSkip}>{t('subuser_skip')}</button>
+          <button type="button" className="subuser-skip" onClick={onSkip}>{t('subuser_skip')}</button>
           {canCancel && (
-            <button className="subuser-cancel" onClick={onSkip}>{t('subuser_cancel')}</button>
+            <button type="button" className="subuser-cancel" onClick={onSkip}>{t('subuser_cancel')}</button>
           )}
         </div>
 
@@ -43,6 +45,7 @@ export default function SubuserPicker({ subusuarios = [], current, onSelect, onS
             ref={inputRef}
             className="subuser-combo__input"
             type="text"
+            aria-label={t('subuser_search')}
             placeholder={t('subuser_search')}
             value={query}
             onChange={e => { setQuery(e.target.value); setOpen(true) }}
@@ -54,6 +57,8 @@ export default function SubuserPicker({ subusuarios = [], current, onSelect, onS
               {filtered.map(sub => (
                 <li
                   key={sub.id}
+                  role="option"
+                  aria-selected={current?.id === sub.id}
                   className={`subuser-combo__item${current?.id === sub.id ? ' subuser-combo__item--active' : ''}`}
                   onMouseDown={() => pick(sub)}
                 >

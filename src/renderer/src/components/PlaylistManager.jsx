@@ -43,14 +43,14 @@ export default function PlaylistManager({ playlists, onClose, onChange, onPlay }
       <div className="dl-panel pl-view pl-view--detail" key={view}>
         <div className="dl-header">
           <div className="dl-header__left">
-            <button className="pl-back-btn" onClick={() => setView('list')}>{t('pl_back')}</button>
+            <button type="button" className="pl-back-btn" onClick={() => setView('list')}>{t('pl_back')}</button>
             <div>
               <h1 className="dl-header__title">{activePlaylist.name}</h1>
               <p className="dl-header__count">{activePlaylist.videos.length} {t(activePlaylist.videos.length === 1 ? 'dl_video' : 'dl_videos')}</p>
             </div>
           </div>
           {activePlaylist.videos.length > 0 && (
-            <button className="dl-row__play" onClick={() => { onPlay(activePlaylist, 0); onClose() }}>{t('pl_play_all')}</button>
+            <button type="button" className="dl-row__play" onClick={() => { onPlay(activePlaylist, 0); onClose?.() }}>{t('pl_play_all')}</button>
           )}
         </div>
 
@@ -82,8 +82,9 @@ export default function PlaylistManager({ playlists, onClose, onChange, onPlay }
                   <span className="dl-row__name">{v.name}</span>
                 </div>
                 <div className="dl-row__actions">
-                  <button className="pl-row__play" onClick={() => { onPlay(activePlaylist, i); onClose() }}>{t('pl_play')}</button>
+                  <button type="button" className="pl-row__play" onClick={() => { onPlay(activePlaylist, i); onClose?.() }}>{t('pl_play')}</button>
                   <button
+                    type="button"
                     className="dl-row__delete"
                     onClick={() => removeVideo(activePlaylist.id, v.path)}
                     aria-label={t('pl_remove_video')}
@@ -120,7 +121,7 @@ export default function PlaylistManager({ playlists, onClose, onChange, onPlay }
             <p className="dl-header__count">{playlists.length} {t(playlists.length === 1 ? 'pl_lista' : 'pl_listas')}</p>
           </div>
         </div>
-        <button className="pl-close-btn" onClick={onClose} title={t('player_close')}>{t('common_close')}</button>
+        {onClose && <button type="button" className="pl-close-btn" onClick={onClose} aria-label={t('player_close')} title={t('player_close')}>{t('common_close')}</button>}
       </div>
 
       {playlists.length === 0 && !creating ? (
@@ -131,7 +132,7 @@ export default function PlaylistManager({ playlists, onClose, onChange, onPlay }
       ) : (
         <div className="dl-list">
           {playlists.map(p => (
-            <div key={p.id} className="dl-row" style={{ cursor: 'pointer' }} onClick={() => setView(p.id)}>
+            <div key={p.id} className="dl-row" style={{ cursor: 'pointer' }} role="button" tabIndex={0} onClick={() => setView(p.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setView(p.id) } }}>
               <div className="pl-list__icon">♫</div>
               <div className="dl-row__info">
                 <span className="dl-row__name">{p.name}</span>
@@ -139,9 +140,10 @@ export default function PlaylistManager({ playlists, onClose, onChange, onPlay }
               </div>
               <div className="dl-row__actions" onClick={e => e.stopPropagation()}>
                 {p.videos.length > 0 && (
-                  <button className="dl-row__play" onClick={() => { onPlay(p, 0); onClose() }}>{t('pl_play_btn')}</button>
+                  <button type="button" className="dl-row__play" onClick={() => { onPlay(p, 0); onClose?.() }}>{t('pl_play_btn')}</button>
                 )}
                 <button
+                  type="button"
                   className="dl-row__delete"
                   onClick={() => handleDeletePlaylist(p.id)}
                   aria-label={t('pl_delete_list')}
@@ -163,6 +165,7 @@ export default function PlaylistManager({ playlists, onClose, onChange, onPlay }
         <div className="pl-create-row">
           <input
             className="pl-modal__input"
+            aria-label={t('pl_name_placeholder')}
             placeholder={t('pl_name_placeholder')}
             value={newName}
             onChange={e => setNewName(e.target.value)}
@@ -170,12 +173,12 @@ export default function PlaylistManager({ playlists, onClose, onChange, onPlay }
             autoFocus
           />
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-            <button className="stop-btn stop-btn--cancel" onClick={() => { setCreating(false); setNewName('') }}>{t('pl_cancel')}</button>
-            <button className="stop-btn stop-btn--confirm" onClick={createNewPlaylist} disabled={!newName.trim()}>{t('pl_create')}</button>
+            <button type="button" className="stop-btn stop-btn--cancel" onClick={() => { setCreating(false); setNewName('') }}>{t('pl_cancel')}</button>
+            <button type="button" className="stop-btn stop-btn--confirm" onClick={createNewPlaylist} disabled={!newName.trim()}>{t('pl_create')}</button>
           </div>
         </div>
       ) : (
-        <button className="pl-new-btn" onClick={() => setCreating(true)}>{t('pl_new')}</button>
+        <button type="button" className="pl-new-btn" onClick={() => setCreating(true)}>{t('pl_new')}</button>
       )}
     </div>
   )

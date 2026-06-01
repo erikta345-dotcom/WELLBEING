@@ -18,7 +18,10 @@ function findCategory(id, categories) {
   return null
 }
 
-export default function DownloadedList({ onPlay, categories = [], playlists = [], onAddToPlaylist, onAddAllPicker, onPlaylistsChange, onPlayPlaylist, initialTab = 'videos' }) {
+const EMPTY_CATEGORIES = []
+const EMPTY_PLAYLISTS  = []
+
+export default function DownloadedList({ onPlay, categories = EMPTY_CATEGORIES, playlists = EMPTY_PLAYLISTS, onAddToPlaylist, onAddAllPicker, onPlaylistsChange, onPlayPlaylist, initialTab = 'videos' }) {
   const { t } = useT()
   const [tab,          setTab]          = useState(initialTab)
   const [videos,       setVideos]       = useState([])
@@ -56,9 +59,7 @@ export default function DownloadedList({ onPlay, categories = [], playlists = []
   async function deleteAll() {
     setConfirmAll(false)
     setDeletingAll(true)
-    for (const v of completedVideos) {
-      try { await window.oRoi.deleteDownloaded(v.path) } catch {}
-    }
+    await Promise.allSettled(completedVideos.map(v => window.oRoi.deleteDownloaded(v.path)))
     await refresh()
     setDeletingAll(false)
   }
@@ -80,13 +81,6 @@ export default function DownloadedList({ onPlay, categories = [], playlists = []
       setDeleting(null)
     }
   }
-
-  const tabCls = (active) =>
-    `px-5 py-2 text-[13px] font-semibold rounded-full border cursor-pointer transition-all ${
-      active
-        ? 'text-[var(--color-primary)] bg-[rgb(var(--color-primary-rgb)/0.12)] border-[rgb(var(--color-primary-rgb)/0.35)]'
-        : 'text-white/45 bg-transparent border-transparent hover:text-white/70 hover:bg-white/[0.06]'
-    }`
 
   return (
     <main className="nav-screen">
@@ -112,6 +106,7 @@ export default function DownloadedList({ onPlay, categories = [], playlists = []
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {tab === 'videos' && !loading && completedVideos.length > 0 && onAddAllPicker && (
               <button
+                type="button"
                 className="dl-delete-all-btn"
                 onClick={() => onAddAllPicker(completedVideos)}
                 style={{ background: 'rgb(var(--color-primary-rgb)/0.12)', borderColor: 'rgb(var(--color-primary-rgb)/0.35)', color: 'var(--color-primary)' }}
@@ -121,6 +116,7 @@ export default function DownloadedList({ onPlay, categories = [], playlists = []
             )}
             {tab === 'videos' && !loading && completedVideos.length > 0 && (
               <button
+                type="button"
                 className="dl-delete-all-btn"
                 onClick={() => setConfirmAll(true)}
                 disabled={deletingAll}
@@ -132,10 +128,10 @@ export default function DownloadedList({ onPlay, categories = [], playlists = []
         </div>
 
         <div style={{ display: 'flex', gap: 8, paddingBottom: 16 }}>
-          <button className={tabCls(tab === 'videos')} onClick={() => setTab('videos')}>
+          <button type="button" className={tabCls(tab === 'videos')} onClick={() => setTab('videos')}>
             {t('dl_title')}
           </button>
-          <button className={tabCls(tab === 'playlists')} onClick={() => setTab('playlists')}>
+          <button type="button" className={tabCls(tab === 'playlists')} onClick={() => setTab('playlists')}>
             {t('pl_title')}
           </button>
         </div>
@@ -143,8 +139,9 @@ export default function DownloadedList({ onPlay, categories = [], playlists = []
         {tab === 'playlists' ? (
           <PlaylistManager
             playlists={playlists}
-            onPlaylistsChange={onPlaylistsChange}
-            onPlayPlaylist={onPlayPlaylist}
+            onChange={onPlaylistsChange}
+            onPlay={onPlayPlaylist}
+            onClose={null}
           />
         ) : loading ? (
           <div className="dl-state">
@@ -192,13 +189,15 @@ export default function DownloadedList({ onPlay, categories = [], playlists = []
                     </div>
                   </div>
                   <div className="dl-row__actions">
-                    <button className="dl-row__play" onClick={() => onPlay(v)}>
+                    <button type="button" className="dl-row__play" onClick={() => onPlay(v)}>
                       {t('dl_play')}
                     </button>
                     {onAddToPlaylist && (
                       <button
+                        type="button"
                         className="dl-row__play"
                         onClick={() => onAddToPlaylist(v)}
+                        aria-label={t('modal_add_title')}
                         title={t('modal_add_title')}
                         style={{ background: 'rgb(var(--color-primary-rgb)/0.10)', borderColor: 'rgb(var(--color-primary-rgb)/0.30)', color: 'var(--color-primary)' }}
                       >
@@ -206,6 +205,7 @@ export default function DownloadedList({ onPlay, categories = [], playlists = []
                       </button>
                     )}
                     <button
+                      type="button"
                       className="dl-row__delete"
                       onClick={() => setConfirmV(v)}
                       disabled={deleting === v.path}
@@ -232,7 +232,7 @@ export default function DownloadedList({ onPlay, categories = [], playlists = []
       </div>
 
       {deleteToast && (
-        <div style={{ position: 'fixed', bottom: 32, left: '50%', transform: 'translateX(-50%)', background: 'rgba(14,26,40,0.97)', border: '1px solid rgb(var(--color-primary-rgb)/0.4)', borderRadius: 12, padding: '12px 28px', color: '#fff', fontSize: 15, fontWeight: 600, zIndex: 1000, pointerEvents: 'none', animation: 'fadeInUp 0.2s ease' }}>
+        <div style={{ position: 'fixed', bottom: 32, left: '50%', transform: 'translateX(-50%)', background: 'rgba(14,26,40,0.97)', border: '1px solid rgb(var(--color-primary-rgb)/0.4)', borderRadius: 12, padding: '12px 28px', color: '#fff', fontSize: 15, fontWeight: 600, zIndex: 50, pointerEvents: 'none', animation: 'fadeInUp 0.2s ease' }}>
           {deleteToast}
         </div>
       )}
@@ -243,8 +243,8 @@ export default function DownloadedList({ onPlay, categories = [], playlists = []
             <p className="stop-dialog__title">{t('dl_confirm_delete_all_title')}</p>
             <p className="stop-dialog__sub">{t('dl_confirm_delete_all_sub', { n: completedVideos.length, videos: completedVideos.length === 1 ? t('dl_video') : t('dl_videos') })}</p>
             <div className="stop-dialog__actions">
-              <button className="stop-btn stop-btn--cancel" onClick={() => setConfirmAll(false)}>{t('common_cancel')}</button>
-              <button className="stop-btn stop-btn--confirm" onClick={deleteAll}>{t('dl_delete_all')}</button>
+              <button type="button" className="stop-btn stop-btn--cancel" onClick={() => setConfirmAll(false)}>{t('common_cancel')}</button>
+              <button type="button" className="stop-btn stop-btn--confirm" onClick={deleteAll}>{t('dl_delete_all')}</button>
             </div>
           </div>
         </div>
@@ -256,14 +256,22 @@ export default function DownloadedList({ onPlay, categories = [], playlists = []
             <p className="stop-dialog__title">{t('dl_confirm_delete_title')}</p>
             <p className="stop-dialog__sub">{confirmV.name}</p>
             <div className="stop-dialog__actions">
-              <button className="stop-btn stop-btn--cancel" onClick={() => setConfirmV(null)}>{t('common_cancel')}</button>
-              <button className="stop-btn stop-btn--confirm" onClick={confirmDelete}>{t('common_delete')}</button>
+              <button type="button" className="stop-btn stop-btn--cancel" onClick={() => setConfirmV(null)}>{t('common_cancel')}</button>
+              <button type="button" className="stop-btn stop-btn--confirm" onClick={confirmDelete}>{t('common_delete')}</button>
             </div>
           </div>
         </div>
       )}
     </main>
   )
+}
+
+function tabCls(active) {
+  return `px-5 py-2 text-[13px] font-semibold rounded-full border cursor-pointer transition-all ${
+    active
+      ? 'text-[var(--color-primary)] bg-[rgb(var(--color-primary-rgb)/0.12)] border-[rgb(var(--color-primary-rgb)/0.35)]'
+      : 'text-white/45 bg-transparent border-transparent hover:text-white/70 hover:bg-white/[0.06]'
+  }`
 }
 
 function formatSize(bytes) {
