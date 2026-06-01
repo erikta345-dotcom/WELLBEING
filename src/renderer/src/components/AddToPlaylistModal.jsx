@@ -26,7 +26,7 @@ export default function AddToPlaylistModal({ video, videos, playlists, onAdd, on
             <p className="pl-modal__empty">{t('modal_empty')}</p>
           )}
           {playlists.map(p => (
-            <button key={p.id} className="pl-modal__item" onClick={() => {
+            <button type="button" key={p.id} className="pl-modal__item" onClick={() => {
               if (isAllMode) onAddAll?.(p.id, videos)
               else onAdd(p.id, video)
               onClose()
@@ -42,6 +42,7 @@ export default function AddToPlaylistModal({ video, videos, playlists, onAdd, on
           <div className="pl-modal__create">
             <input
               className="pl-modal__input"
+              aria-label={t('pl_name_placeholder')}
               placeholder={t('pl_name_placeholder')}
               value={newName}
               onChange={e => setNewName(e.target.value)}
@@ -49,12 +50,12 @@ export default function AddToPlaylistModal({ video, videos, playlists, onAdd, on
               autoFocus
             />
             <div className="pl-modal__create-actions">
-              <button className="stop-btn stop-btn--cancel" onClick={() => { setCreating(false); setNewName('') }}>{t('pl_cancel')}</button>
-              <button className="stop-btn stop-btn--confirm" onClick={handleCreate} disabled={!newName.trim()}>{t('pl_create')}</button>
+              <button type="button" className="stop-btn stop-btn--cancel" onClick={() => { setCreating(false); setNewName('') }}>{t('pl_cancel')}</button>
+              <button type="button" className="stop-btn stop-btn--confirm" onClick={handleCreate} disabled={!newName.trim()}>{t('pl_create')}</button>
             </div>
           </div>
         ) : (
-          <button className="pl-modal__new" onClick={() => setCreating(true)}>{t('pl_new')}</button>
+          <button type="button" className="pl-modal__new" onClick={() => setCreating(true)}>{t('pl_new')}</button>
         )}
       </div>
     </div>

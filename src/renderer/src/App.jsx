@@ -439,10 +439,10 @@ export default function App() {
           <div className="stop-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
             <p className="stop-dialog__title">{t('confirm_stop_title')}</p>
             <div className="stop-dialog__actions">
-              <button className="stop-btn stop-btn--cancel" onClick={() => setConfirmStop(false)}>
+              <button type="button" className="stop-btn stop-btn--cancel" onClick={() => setConfirmStop(false)}>
                 {t('confirm_stop_continue')}
               </button>
-              <button className="stop-btn stop-btn--confirm" onClick={doStop}>
+              <button type="button" className="stop-btn stop-btn--confirm" onClick={doStop}>
                 {t('confirm_stop_exit')}
               </button>
             </div>
@@ -460,7 +460,7 @@ export default function App() {
       )}
 
       {playlistToast && (
-        <div style={{ position: 'fixed', bottom: 32, left: '50%', transform: 'translateX(-50%)', background: 'rgba(14,26,40,0.97)', border: '1px solid rgb(var(--color-primary-rgb)/0.4)', borderRadius: 12, padding: '12px 28px', color: '#fff', fontSize: 15, fontWeight: 600, zIndex: 1000, pointerEvents: 'none', animation: 'fadeInUp 0.2s ease' }}>
+        <div style={{ position: 'fixed', bottom: 32, left: '50%', transform: 'translateX(-50%)', background: 'rgba(14,26,40,0.97)', border: '1px solid rgb(var(--color-primary-rgb)/0.4)', borderRadius: 12, padding: '12px 28px', color: '#fff', fontSize: 15, fontWeight: 600, zIndex: 50, pointerEvents: 'none', animation: 'fadeInUp 0.2s ease' }}>
           {playlistToast}
         </div>
       )}

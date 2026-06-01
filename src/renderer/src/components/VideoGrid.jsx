@@ -15,9 +15,18 @@ import { activeDownloads } from '@/lib/downloadState'
 
 export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHome, onBack, onDownloaded, onLogout, onPlaylists, onSwitchSubuser, currentSubuser }) {
   const { t } = useT()
-  const [videos,        setVideos]        = useState(videosProp ?? [])
+  const [fetchedVideos, setFetchedVideos] = useState([])
   const [page,          setPage]          = useState(0)
+  const [navKey,        setNavKey]        = useState(`${categoryId}:${videosProp != null}`)
+
+  const videos = videosProp ?? fetchedVideos
   const [loading,       setLoading]       = useState(!videosProp)
+
+  const currentNavKey = `${categoryId}:${videosProp != null}`
+  if (navKey !== currentNavKey) {
+    setNavKey(currentNavKey)
+    setPage(0)
+  }
   const [downloadedMap, setDownloadedMap] = useState({})
   const [downloading,   setDownloading]   = useState(activeDownloads)
   const [toasts,        setToasts]        = useState([])
@@ -62,19 +71,16 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
   }, [])
 
   useEffect(() => {
-    if (videosProp) {
-      setVideos(videosProp)
-      setPage(0)
+    if (videosProp != null) {
       setLoading(false)
       return
     }
     setLoading(true)
-    setPage(0)
     window.oRoi.apiGetVideos(categoryId).then(list => {
-      setVideos(list ?? [])
+      setFetchedVideos(list ?? [])
       setLoading(false)
     }).catch(() => {
-      setVideos([])
+      setFetchedVideos([])
       setLoading(false)
     })
   }, [categoryId, videosProp])
@@ -130,11 +136,12 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
 
   const homeBtn = (
     <button
-      className="flex items-center justify-center w-14 h-14 rounded-full bg-white/[0.06] border border-white/[0.12] text-white/70 cursor-pointer transition-all hover:bg-[rgb(var(--color-primary-rgb)/0.12)] hover:border-[rgb(var(--color-primary-rgb)/0.40)] hover:text-[var(--color-primary)] hover:shadow-[0_0_14px_rgb(var(--color-primary-rgb)/0.16)] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+      type="button"
+      className="flex items-center justify-center size-14 rounded-full bg-white/[0.06] border border-white/[0.12] text-white/70 cursor-pointer transition-all hover:bg-[rgb(var(--color-primary-rgb)/0.12)] hover:border-[rgb(var(--color-primary-rgb)/0.40)] hover:text-[var(--color-primary)] hover:shadow-[0_0_14px_rgb(var(--color-primary-rgb)/0.16)] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
       onClick={onHome}
       aria-label="Inicio"
     >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5">
         <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/>
         <path d="M9 21V12h6v9"/>
       </svg>
@@ -210,6 +217,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
                       <div style={{ width: 36, height: 36, borderRadius: '50%', border: '3px solid rgb(var(--color-primary-rgb)/0.25)', borderTopColor: 'var(--color-primary)', animation: 'spin 0.8s linear infinite' }} />
                       <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-primary)' }}>{dlProgress >= 0 ? `${dlProgress}%` : '…'}</span>
                       <button
+                        type="button"
                         style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer' }}
                         onClick={e => { e.stopPropagation(); handleCancel(v) }}
                       >
@@ -219,9 +227,9 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
                   ) : isDownloaded ? (
                     <div className="video-card-play-btn">▶</div>
                   ) : (v.video_path || v.url) ? (
-                    <div className="video-card-play-btn" style={{ cursor: 'pointer' }} onClick={e => { e.stopPropagation(); handleDownload(v) }}>
+                    <button type="button" className="video-card-play-btn" onClick={e => { e.stopPropagation(); handleDownload(v) }} aria-label="Descargar">
                       ⬇
-                    </div>
+                    </button>
                   ) : null}
                 </div>
 
@@ -241,7 +249,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
         </div>
       </div>
       {toasts.length > 0 && (
-        <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, zIndex: 1000, pointerEvents: 'none' }}>
+        <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, zIndex: 50, pointerEvents: 'none' }}>
           {toasts.map(toast => (
             <div key={toast.id} style={{
               background: 'rgba(14,26,40,0.97)',

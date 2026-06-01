@@ -98,7 +98,7 @@ const LANGS = [
   { code: 'cs', label: 'Čeština' },
 ]
 
-const btnCls = 'flex items-center justify-center w-11 h-11 rounded-full bg-white/[0.07] border border-white/[0.14] text-white/55 cursor-pointer transition-all hover:bg-[rgb(var(--color-primary-rgb)/0.12)] hover:border-[rgb(var(--color-primary-rgb)/0.40)] hover:text-[var(--color-primary)] hover:shadow-[0_0_12px_rgb(var(--color-primary-rgb)/0.15)] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]'
+const btnCls = 'flex items-center justify-center size-11 rounded-full bg-white/[0.07] border border-white/[0.14] text-white/55 cursor-pointer transition-all hover:bg-[rgb(var(--color-primary-rgb)/0.12)] hover:border-[rgb(var(--color-primary-rgb)/0.40)] hover:text-[var(--color-primary)] hover:shadow-[0_0_12px_rgb(var(--color-primary-rgb)/0.15)] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]'
 
 export default function LangPicker() {
   const { lang, setLang } = useT()
@@ -129,14 +129,16 @@ export default function LangPicker() {
   return (
     <>
       <button
+        type="button"
         ref={btnRef}
         className={btnCls}
         onClick={toggle}
+        aria-label="Language"
         title="Language"
         style={{ flexDirection: 'column', gap: 2, padding: 0 }}
       >
         <Flag code={lang} size={22} />
-        <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.06em', lineHeight: 1 }}>{lang.toUpperCase()}</span>
+        <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', lineHeight: 1 }}>{lang.toUpperCase()}</span>
       </button>
       {open && (
         <div
@@ -146,7 +148,7 @@ export default function LangPicker() {
             top: pos.top,
             left: pos.left,
             transform: 'translateX(-100%)',
-            zIndex: 9999,
+            zIndex: 200,
             background: 'rgba(10,20,32,0.97)',
             border: '1px solid rgba(255,255,255,0.12)',
             borderRadius: 10,
@@ -157,6 +159,7 @@ export default function LangPicker() {
         >
           {LANGS.map(l => (
             <button
+              type="button"
               key={l.code}
               onClick={() => { setLang(l.code); setOpen(false) }}
               style={{

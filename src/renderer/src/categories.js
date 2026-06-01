@@ -14,10 +14,10 @@ export function resolveName(node, lang = 'es') {
 
 export function parseNode(node, lang = 'es') {
   const children = kids(node).map(n => parseNode(n, lang))
-  const videos = (node.videos || []).filter(v => v.video_path).map(v => ({
-    ...v,
-    name: (v.name || '').replace(/_NULL$/i, ''),
-  }))
+  const videos = (node.videos || []).reduce((acc, v) => {
+    if (v.video_path) acc.push({ ...v, name: (v.name || '').replace(/_NULL$/i, '') })
+    return acc
+  }, [])
   return {
     id: node.id,
     name: resolveName(node, lang),

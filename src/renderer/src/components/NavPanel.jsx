@@ -12,6 +12,7 @@ export default function NavPanel({ canGoBack, onBack, onDownloaded, onLogout, on
       <div className="flex items-center justify-between w-[min(calc(100vw-32px),1300px)] px-6 sm:px-12">
         {canGoBack
           ? <button
+              type="button"
               className="flex items-center gap-[7px] text-[15px] font-semibold text-white/55 bg-transparent border-none rounded-full px-[14px] py-2 cursor-pointer tracking-wide transition-colors hover:text-white hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               onClick={onBack}
             >{t('nav_back')}</button>
@@ -26,20 +27,22 @@ export default function NavPanel({ canGoBack, onBack, onDownloaded, onLogout, on
         <div className="flex items-center gap-2">
           {onSwitchSubuser && (
             <button
+              type="button"
               className={iconBtnCls}
               onClick={onSwitchSubuser}
+              aria-label={currentSubuser ? `Residente: ${currentSubuser.name}` : 'Seleccionar residente'}
               title={currentSubuser ? `Residente: ${currentSubuser.name}` : 'Seleccionar residente'}
               style={currentSubuser ? { borderColor: 'rgb(var(--color-primary-rgb)/0.50)', color: 'var(--color-primary)' } : {}}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5">
                 <circle cx="12" cy="8" r="4"/>
                 <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
               </svg>
             </button>
           )}
           {onPlaylists && (
-            <button className={iconBtnCls} onClick={onPlaylists} title={t('nav_my_playlists')}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+            <button type="button" className={iconBtnCls} onClick={onPlaylists} aria-label={t('nav_my_playlists')} title={t('nav_my_playlists')}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-5">
                 <line x1="3" y1="4" x2="21" y2="4"/>
                 <line x1="3" y1="10" x2="13" y2="10"/>
                 <line x1="3" y1="15" x2="13" y2="15"/>
@@ -48,15 +51,15 @@ export default function NavPanel({ canGoBack, onBack, onDownloaded, onLogout, on
               </svg>
             </button>
           )}
-          <button className={iconBtnCls} onClick={onDownloaded} title={t('nav_my_videos')}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <button type="button" className={iconBtnCls} onClick={onDownloaded} aria-label={t('nav_my_videos')} title={t('nav_my_videos')}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
               <line x1="12" y1="11" x2="12" y2="16"/>
               <polyline points="9.5 13.5 12 16 14.5 13.5"/>
             </svg>
           </button>
-          <button className={iconBtnCls} onClick={onLogout} title={t('nav_logout')}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+          <button type="button" className={iconBtnCls} onClick={onLogout} aria-label={t('nav_logout')} title={t('nav_logout')}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
               <polyline points="16 17 21 12 16 7"/>
               <line x1="21" y1="12" x2="9" y2="12"/>
