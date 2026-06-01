@@ -25,4 +25,8 @@ contextBridge.exposeInMainWorld('oRoi', {
   login:               (creds)      => ipcRenderer.invoke('api-login', creds),
   loadCredentials:     ()           => ipcRenderer.invoke('load-credentials'),
   saveCredentials:     (creds)      => ipcRenderer.invoke('save-credentials', creds),
+  loadPlaylists:       (userId)     => ipcRenderer.invoke('load-playlists', userId),
+  savePlaylists:       (userId, playlists) => ipcRenderer.invoke('save-playlists', { userId, playlists }),
+  deleteAllContent:    ()           => ipcRenderer.invoke('delete-all-content'),
+  quitApp:             ()           => ipcRenderer.invoke('quit-app'),
 })

@@ -1432,6 +1432,393 @@ html, body {
   border-color:  rgba(255,255,255,0.30);
 }
 
+/* ── NowPlayingQueue ─────────────────────────────────────────────── */
+
+.now-queue {
+  position:        fixed;
+  right:           20px;
+  top:             50%;
+  transform:       translateY(-50%);
+  width:           300px;
+  background:      rgba(8, 14, 24, 0.94);
+  border:          1px solid rgba(255,255,255,0.13);
+  border-radius:   18px;
+  padding:         16px;
+  z-index:         120;
+  backdrop-filter: blur(20px);
+  box-shadow:      0 12px 48px rgba(0,0,0,0.70),
+                   0 0 0 1px rgba(255,255,255,0.05),
+                   0 0 32px rgb(var(--color-primary-rgb)/0.06);
+  animation:       panel-enter 0.22s ease-out;
+}
+
+.now-queue__header {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  margin-bottom:   12px;
+}
+
+.now-queue__label {
+  font-size:      11px;
+  font-weight:    700;
+  color:          rgb(var(--color-primary-rgb)/0.75);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.now-queue__exit {
+  padding:       4px 10px;
+  border-radius: 6px;
+  background:    rgba(255,255,255,0.06);
+  border:        1px solid rgba(255,255,255,0.10);
+  color:         rgba(255,255,255,0.50);
+  font-size:     11px;
+  font-family:   inherit;
+  cursor:        pointer;
+  transition:    background 0.15s, color 0.15s;
+}
+.now-queue__exit:hover { background: rgba(255,255,255,0.12); color: #fff }
+
+.now-queue__current {
+  display:       flex;
+  align-items:   center;
+  gap:           10px;
+  padding:       10px 12px;
+  border-radius: 10px;
+  background:    rgb(var(--color-primary-rgb)/0.10);
+  border:        1px solid rgb(var(--color-primary-rgb)/0.25);
+  margin-bottom: 8px;
+}
+
+.now-queue__current-dot {
+  font-size:   12px;
+  color:       var(--color-primary);
+  flex-shrink: 0;
+}
+
+.now-queue__current-name {
+  font-size:     13px;
+  font-weight:   600;
+  color:         #fff;
+  overflow:      hidden;
+  text-overflow: ellipsis;
+  white-space:   nowrap;
+}
+
+.now-queue__upcoming {
+  display:        flex;
+  flex-direction: column;
+  gap:            4px;
+}
+
+.now-queue__item {
+  display:        flex;
+  align-items:    center;
+  gap:            10px;
+  padding:        8px 12px;
+  border-radius:  8px;
+  background:     rgba(255,255,255,0.04);
+  border:         1px solid rgba(255,255,255,0.07);
+  cursor:         pointer;
+  font-family:    inherit;
+  transition:     background 0.15s, border-color 0.15s;
+  text-align:     left;
+}
+.now-queue__item:hover {
+  background:   rgba(255,255,255,0.09);
+  border-color: rgba(255,255,255,0.16);
+}
+
+.now-queue__item-n {
+  min-width:   20px;
+  font-size:   11px;
+  font-weight: 700;
+  color:       var(--color-dim);
+  text-align:  center;
+  flex-shrink: 0;
+}
+
+.now-queue__item-name {
+  font-size:     12px;
+  font-weight:   500;
+  color:         rgba(255,255,255,0.75);
+  overflow:      hidden;
+  text-overflow: ellipsis;
+  white-space:   nowrap;
+}
+
+/* ── Playlists ───────────────────────────────────────────────────── */
+
+.pl-modal {
+  background:     rgba(12,18,28,0.97);
+  border:         1px solid rgba(255,255,255,0.15);
+  border-radius:  20px;
+  padding:        28px 28px 24px;
+  display:        flex;
+  flex-direction: column;
+  gap:            18px;
+  width:          min(460px, calc(100vw - 40px));
+  max-height:     min(580px, 85vh);
+  box-shadow:     0 24px 60px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.06);
+}
+
+.pl-modal__title {
+  font-size:   20px;
+  font-weight: 700;
+  color:       #f2f2f2;
+}
+
+.pl-modal__sub {
+  font-size:     13px;
+  color:         var(--color-dim);
+  margin-top:    -12px;
+  overflow:      hidden;
+  text-overflow: ellipsis;
+  white-space:   nowrap;
+}
+
+.pl-modal__list {
+  display:        flex;
+  flex-direction: column;
+  gap:            4px;
+  overflow-y:     auto;
+  max-height:     240px;
+}
+
+.pl-modal__empty {
+  font-size:  14px;
+  color:      var(--color-dim);
+  text-align: center;
+  padding:    24px 0;
+}
+
+.pl-modal__item {
+  display:        flex;
+  align-items:    center;
+  gap:            12px;
+  padding:        11px 14px;
+  border-radius:  10px;
+  background:     rgba(255,255,255,0.04);
+  border:         1px solid rgba(255,255,255,0.08);
+  cursor:         pointer;
+  font-family:    inherit;
+  transition:     background 0.15s, border-color 0.15s;
+}
+.pl-modal__item:hover {
+  background:   rgb(var(--color-primary-rgb)/0.12);
+  border-color: rgb(var(--color-primary-rgb)/0.35);
+}
+
+.pl-modal__item-icon { font-size: 18px; flex-shrink: 0 }
+
+.pl-modal__item-name {
+  font-size:     14px;
+  font-weight:   600;
+  color:         var(--color-text);
+  flex:          1;
+  text-align:    left;
+  overflow:      hidden;
+  text-overflow: ellipsis;
+  white-space:   nowrap;
+}
+
+.pl-modal__item-count { font-size: 12px; color: var(--color-dim); flex-shrink: 0 }
+
+.pl-modal__create { display: flex; flex-direction: column; gap: 8px }
+
+.pl-modal__input {
+  width:         100%;
+  height:        44px;
+  padding:       0 14px;
+  background:    rgba(255,255,255,0.06);
+  border:        1px solid rgba(255,255,255,0.15);
+  border-radius: 10px;
+  color:         var(--color-text);
+  font-size:     15px;
+  font-family:   inherit;
+  outline:       none;
+  transition:    border-color 0.18s, box-shadow 0.18s;
+  box-sizing:    border-box;
+}
+.pl-modal__input::placeholder { color: rgba(255,255,255,0.25) }
+.pl-modal__input:focus {
+  border-color: rgb(var(--color-primary-rgb)/0.55);
+  box-shadow:   0 0 0 3px rgb(var(--color-primary-rgb)/0.12);
+}
+
+.pl-modal__create-actions { display: flex; gap: 8px }
+
+.pl-modal__new {
+  width:         100%;
+  padding:       11px 16px;
+  border-radius: 10px;
+  background:    rgba(255,255,255,0.04);
+  border:        1px dashed rgba(255,255,255,0.18);
+  color:         rgba(255,255,255,0.50);
+  font-size:     14px;
+  font-weight:   600;
+  font-family:   inherit;
+  cursor:        pointer;
+  transition:    background 0.15s, border-color 0.15s, color 0.15s;
+}
+.pl-modal__new:hover {
+  background:   rgb(var(--color-primary-rgb)/0.10);
+  border-color: rgb(var(--color-primary-rgb)/0.40);
+  color:        var(--color-primary);
+}
+
+/* PlaylistManager shared elements */
+.pl-back-btn, .pl-close-btn {
+  padding:       8px 14px;
+  border-radius: 8px;
+  background:    rgba(255,255,255,0.06);
+  border:        1px solid rgba(255,255,255,0.12);
+  color:         rgba(255,255,255,0.60);
+  font-size:     13px;
+  font-weight:   600;
+  font-family:   inherit;
+  cursor:        pointer;
+  transition:    background 0.15s, color 0.15s;
+}
+.pl-back-btn:hover, .pl-close-btn:hover { background: rgba(255,255,255,0.12); color: #fff }
+
+.pl-dnd-hint {
+  font-size:  11px;
+  color:      var(--color-dim);
+  text-align: center;
+  padding:    4px 20px 0;
+  opacity:    0.6;
+}
+
+.pl-row--draggable { cursor: grab }
+.pl-row--dragover {
+  background:     rgb(var(--color-primary-rgb)/0.08) !important;
+  outline:        2px dashed rgb(var(--color-primary-rgb)/0.40);
+  outline-offset: -2px;
+}
+
+.pl-row__handle {
+  color:       rgba(255,255,255,0.25);
+  font-size:   16px;
+  cursor:      grab;
+  flex-shrink: 0;
+  user-select: none;
+  padding:     0 4px;
+}
+.pl-row__handle:hover { color: rgba(255,255,255,0.55) }
+
+.pl-row__index {
+  min-width:   22px;
+  font-size:   12px;
+  font-weight: 600;
+  color:       var(--color-dim);
+  text-align:  center;
+  flex-shrink: 0;
+}
+
+.pl-row__play {
+  display:        flex;
+  align-items:    center;
+  gap:            6px;
+  padding:        6px 12px;
+  font-size:      12px;
+  font-weight:    600;
+  font-family:    inherit;
+  color:          var(--color-primary);
+  background:     rgb(var(--color-primary-rgb)/0.10);
+  border:         1px solid rgb(var(--color-primary-rgb)/0.25);
+  border-radius:  8px;
+  cursor:         pointer;
+  white-space:    nowrap;
+  transition:     background 0.15s, border-color 0.15s;
+}
+.pl-row__play:hover {
+  background:   rgb(var(--color-primary-rgb)/0.20);
+  border-color: rgb(var(--color-primary-rgb)/0.50);
+}
+
+.pl-list__icon {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           44px;
+  height:          44px;
+  border-radius:   10px;
+  background:      rgb(var(--color-primary-rgb)/0.08);
+  border:          1px solid rgb(var(--color-primary-rgb)/0.15);
+  color:           var(--color-primary);
+  flex-shrink:     0;
+  font-size:       18px;
+}
+
+.pl-new-btn {
+  margin:        16px 20px;
+  padding:       12px 18px;
+  border-radius: 10px;
+  background:    rgba(255,255,255,0.04);
+  border:        1px dashed rgba(255,255,255,0.16);
+  color:         rgba(255,255,255,0.40);
+  font-size:     14px;
+  font-weight:   600;
+  font-family:   inherit;
+  cursor:        pointer;
+  transition:    background 0.15s, border-color 0.15s, color 0.15s;
+}
+.pl-new-btn:hover {
+  background:   rgb(var(--color-primary-rgb)/0.10);
+  border-color: rgb(var(--color-primary-rgb)/0.40);
+  color:        var(--color-primary);
+}
+
+.pl-create-row { padding: 0 20px 16px }
+
+/* Per-video playlist add button */
+.dl-row__playlist-btn {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           36px;
+  height:          36px;
+  border-radius:   50%;
+  background:      rgb(var(--color-primary-rgb)/0.08);
+  border:          1px solid rgb(var(--color-primary-rgb)/0.25);
+  color:           var(--color-primary);
+  cursor:          pointer;
+  transition:      background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.dl-row__playlist-btn svg     { width: 14px; height: 14px; flex-shrink: 0 }
+.dl-row__playlist-btn:hover   { background: rgb(var(--color-primary-rgb)/0.20); border-color: rgb(var(--color-primary-rgb)/0.50) }
+.dl-row__playlist-btn:active  { transform: scale(0.93) }
+
+/* Per-video card playlist button in VideoGrid */
+.video-card-playlist-badge {
+  position:        absolute;
+  top:             8px;
+  left:            8px;
+  width:           32px;
+  height:          32px;
+  border-radius:   50%;
+  background:      rgba(0,0,0,0.55);
+  border:          1px solid rgba(255,255,255,0.22);
+  color:           rgba(255,255,255,0.75);
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  cursor:          pointer;
+  z-index:         15;
+  opacity:         0;
+  transition:      opacity 0.2s, background 0.15s, border-color 0.15s, color 0.15s;
+  backdrop-filter: blur(4px);
+}
+.nav-card:hover .video-card-playlist-badge { opacity: 1 }
+.video-card-playlist-badge:hover {
+  background:   rgb(var(--color-primary-rgb)/0.70);
+  border-color: var(--color-primary);
+  color:        #fff;
+}
+.video-card-playlist-badge:active { transform: scale(0.90) }
+
 /* ── Brand themes ────────────────────────────────────────────────── */
 
 html.brand-feelu * {

@@ -4,10 +4,13 @@ import LangPicker from './LangPicker'
 
 export default function LoginScreen({ onLogin, initialUsername = '', initialPassword = '' }) {
   const { t } = useT()
-  const [username, setUsername] = useState(initialUsername)
-  const [password, setPassword] = useState(initialPassword)
-  const [error,    setError]    = useState('')
-  const [loading,  setLoading]  = useState(false)
+  const [username,      setUsername]      = useState(initialUsername)
+  const [password,      setPassword]      = useState(initialPassword)
+  const [error,         setError]         = useState('')
+  const [loading,       setLoading]       = useState(false)
+  const [confirmClear,  setConfirmClear]  = useState(false)
+  const [clearing,      setClearing]      = useState(false)
+  const [confirmQuit,   setConfirmQuit]   = useState(false)
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -25,7 +28,15 @@ export default function LoginScreen({ onLogin, initialUsername = '', initialPass
     }
   }
 
+  async function handleClearContent() {
+    setClearing(true)
+    await window.oRoi.deleteAllContent()
+    setClearing(false)
+    setConfirmClear(false)
+  }
+
   return (
+    <>
     <div className="login-screen">
       <div style={{ position: 'fixed', top: 16, right: 16, zIndex: 100 }}><LangPicker /></div>
       <div className="login-glow login-glow--top" />
@@ -38,6 +49,23 @@ export default function LoginScreen({ onLogin, initialUsername = '', initialPass
         </div>
 
         <p className="login-subtitle">{t('login_subtitle')}</p>
+
+        <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
+          <button
+            type="button"
+            style={{ flex: 1, padding: '13px 16px', background: 'rgba(192,57,43,0.15)', border: '1.5px solid rgba(192,57,43,0.60)', borderRadius: 9, color: '#ff6b6b', fontSize: 15, fontWeight: 700, cursor: 'pointer', letterSpacing: '0.02em' }}
+            onClick={() => setConfirmClear(true)}
+          >
+            {t('login_clear_content')}
+          </button>
+          <button
+            type="button"
+            style={{ padding: '13px 20px', background: 'rgba(255,255,255,0.08)', border: '1.5px solid rgba(255,255,255,0.25)', borderRadius: 9, color: 'rgba(255,255,255,0.75)', fontSize: 15, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap', letterSpacing: '0.02em' }}
+            onClick={() => setConfirmQuit(true)}
+          >
+            {t('login_exit_app')}
+          </button>
+        </div>
 
         <form className="login-form" onSubmit={handleSubmit} noValidate>
           <div className="login-field">
@@ -80,5 +108,34 @@ export default function LoginScreen({ onLogin, initialUsername = '', initialPass
         </form>
       </div>
     </div>
+
+    {confirmQuit && (
+      <div className="stop-overlay" role="presentation" onClick={() => setConfirmQuit(false)} onKeyDown={e => { if (e.key === 'Escape') setConfirmQuit(false) }}>
+        <div className="stop-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+          <p className="stop-dialog__title">{t('login_exit_confirm_title')}</p>
+          <p className="stop-dialog__sub">{t('login_exit_confirm_sub')}</p>
+          <div className="stop-dialog__actions">
+            <button type="button" className="stop-btn stop-btn--cancel" onClick={() => setConfirmQuit(false)}>{t('common_cancel')}</button>
+            <button type="button" className="stop-btn stop-btn--confirm" onClick={() => window.oRoi.quitApp()}>{t('login_exit_app')}</button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {confirmClear && (
+      <div className="stop-overlay" role="presentation" onClick={() => setConfirmClear(false)} onKeyDown={e => { if (e.key === 'Escape') setConfirmClear(false) }}>
+        <div className="stop-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+          <p className="stop-dialog__title">{t('login_clear_confirm_title')}</p>
+          <p className="stop-dialog__sub">{t('login_clear_confirm_sub')}</p>
+          <div className="stop-dialog__actions">
+            <button type="button" className="stop-btn stop-btn--cancel" onClick={() => setConfirmClear(false)} disabled={clearing}>{t('common_cancel')}</button>
+            <button type="button" className="stop-btn stop-btn--confirm" onClick={handleClearContent} disabled={clearing}>
+              {clearing ? <span className="dl-delete-spinner" /> : t('login_clear_content')}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   )
 }

@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto'
 import { join, dirname } from 'path'
 import dotenv from 'dotenv'
 import { readFileSync, writeFileSync } from 'fs'
-import { readdir, stat, mkdir, unlink, open } from 'fs/promises'
+import { readdir, stat, mkdir, unlink, open, rm } from 'fs/promises'
 import { exec } from 'child_process'
 import { createStreamServer, closeStreamsForPath } from './streamServer.js'
 import { sanitizeName, localNow, sendParticipantStats, sendSessionStats } from './utils.js'
@@ -80,6 +80,7 @@ async function createWindow() {
     minWidth:   1024,
     minHeight:  600,
     backgroundColor: '#0a0a0a',
+    frame: false,
     show: false,
     webPreferences: {
       preload:          join(__dirname, '../preload/index.js'),
@@ -89,7 +90,7 @@ async function createWindow() {
     },
   })
 
-  mainWindow.once('ready-to-show', () => mainWindow.show())
+  mainWindow.once('ready-to-show', () => { mainWindow.maximize(); mainWindow.show() })
 
   if (isDev) {
     await mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
@@ -220,6 +221,40 @@ ipcMain.handle('save-credentials', (_, { username, password }) => {
     writeFileSync(CREDS_PATH, JSON.stringify({ u: username, p }))
   } catch (e) {
     console.error('[Auth] save credentials:', e.message)
+  }
+})
+
+ipcMain.handle('quit-app', () => app.quit())
+
+ipcMain.handle('delete-all-content', async () => {
+  try {
+    const mediaRoot = join(app.getPath('appData'), 'oRoi', 'media')
+    await rm(mediaRoot, { recursive: true, force: true })
+    await mkdir(mediaRoot, { recursive: true })
+    const userData = app.getPath('userData')
+    const entries = await readdir(userData)
+    await Promise.all(
+      entries.filter(e => e.startsWith('playlists-') && e.endsWith('.json'))
+             .map(e => unlink(join(userData, e)).catch(() => {}))
+    )
+    return { ok: true }
+  } catch (e) {
+    console.error('[Content] delete-all:', e.message)
+    return { ok: false, error: e.message }
+  }
+})
+
+ipcMain.handle('load-playlists', (_, userId) => {
+  try {
+    return JSON.parse(readFileSync(join(app.getPath('userData'), `playlists-${userId}.json`), 'utf8'))
+  } catch { return [] }
+})
+
+ipcMain.handle('save-playlists', (_, { userId, playlists }) => {
+  try {
+    writeFileSync(join(app.getPath('userData'), `playlists-${userId}.json`), JSON.stringify(playlists))
+  } catch (e) {
+    console.error('[Playlists] save:', e.message)
   }
 })
 
