@@ -1,19 +1,23 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { buildCategoriesFromSet } from './categories'
-import TopBar         from './components/TopBar'
-import CategoryGrid   from './components/CategoryGrid'
-import NavGrid        from './components/NavGrid'
-import VideoGrid      from './components/VideoGrid'
-import DownloadedList from './components/DownloadedList'
-import VideoPlayer360 from './components/VideoPlayer360'
-import PlayerControls from './components/PlayerControls'
-import LoginScreen    from './components/LoginScreen'
-import SubuserPicker  from './components/SubuserPicker'
+import TopBar            from './components/TopBar'
+import CategoryGrid      from './components/CategoryGrid'
+import NavGrid           from './components/NavGrid'
+import VideoGrid         from './components/VideoGrid'
+import DownloadedList    from './components/DownloadedList'
+import VideoPlayer360    from './components/VideoPlayer360'
+import PlayerControls    from './components/PlayerControls'
+import LoginScreen       from './components/LoginScreen'
+import SubuserPicker     from './components/SubuserPicker'
+import AddToPlaylistModal from './components/AddToPlaylistModal'
+import NowPlayingQueue   from './components/NowPlayingQueue'
 import { Button } from '@/components/ui/button'
 import { cdnUrl } from '@/lib/utils'
 import { applyBranding } from '@/lib/branding'
 import { norm, findLocal as findLocalNode } from '@/lib/treeUtils'
 import { calcGameTime } from '@/lib/watchTime'
+import { useT } from '@/lib/i18n'
+import { addVideoToPlaylist, addAllToPlaylist, createPlaylist } from '@/lib/playlists'
 
 function loadFavorites() {
   try { return JSON.parse(localStorage.getItem('oroi-favorites') || '{}') }
@@ -25,12 +29,14 @@ function findLocal(name, nodes = []) {
 }
 
 export default function App() {
+  const { t } = useT()
   const [user,           setUser]           = useState(null)
   const [savedCreds,     setSavedCreds]     = useState(undefined)
   const [streamPort,     setStreamPort]     = useState(null)
   const [navStack,       setNavStack]       = useState([])
   const [categories,     setCategories]     = useState([])
   const [showDownloaded, setShowDownloaded] = useState(false)
+  const [downloadedTab,  setDownloadedTab]  = useState('videos')
   const [currentVideo,   setCurrentVideo]   = useState(null)
   const [isPlaying,      setIsPlaying]      = useState(false)
   const [autoRotate,     setAutoRotate]     = useState(true)
@@ -41,11 +47,19 @@ export default function App() {
   const [volume,         setVolume]         = useState(1)
   const [currentSubuser,    setCurrentSubuser]    = useState(null)
   const [showSubuserPicker, setShowSubuserPicker] = useState(false)
-  const controlsTimer   = useRef(null)
-  const playerRef       = useRef(null)
-  const watchStartRef   = useRef(null)
-  const elapsedWatchRef = useRef(0)
-  const sessionIdRef    = useRef(null)
+  const [playlists,          setPlaylists]          = useState([])
+  const [activePlaylistId,   setActivePlaylistId]   = useState(null)
+  const [playlistIndex,      setPlaylistIndex]      = useState(0)
+  const [addToPlaylistVideo, setAddToPlaylistVideo] = useState(null)
+  const [addAllVideos,       setAddAllVideos]       = useState(null)
+  const [playlistToast,      setPlaylistToast]      = useState(null)
+  const [showQueue,          setShowQueue]          = useState(false)
+  const controlsTimer      = useRef(null)
+  const playerRef          = useRef(null)
+  const watchStartRef      = useRef(null)
+  const elapsedWatchRef    = useRef(0)
+  const sessionIdRef       = useRef(null)
+  const playlistToastTimer = useRef(null)
 
   const handlePlayerClick = useCallback(() => {
     setShowControls(true)
@@ -96,6 +110,48 @@ export default function App() {
 
   function openDownloaded() {
     setShowDownloaded(true)
+    setDownloadedTab('videos')
+  }
+
+  function openPlaylists() {
+    setShowDownloaded(true)
+    setDownloadedTab('playlists')
+  }
+
+  function playPlaylist(playlist, startIndex = 0) {
+    setActivePlaylistId(playlist.id)
+    setPlaylistIndex(startIndex)
+    setShowDownloaded(false)
+    playVideo(playlist.videos[startIndex])
+  }
+
+  function handleAddVideoToPlaylist(playlistId) {
+    if (!addToPlaylistVideo) return
+    setPlaylists(prev => addVideoToPlaylist(prev, playlistId, addToPlaylistVideo))
+    setAddToPlaylistVideo(null)
+  }
+
+  function handleAddAllToPlaylist(playlistId) {
+    if (!addAllVideos) return
+    setPlaylists(prev => addAllToPlaylist(prev, playlistId, addAllVideos))
+    setAddAllVideos(null)
+    clearTimeout(playlistToastTimer.current)
+    setPlaylistToast(t('dl_add_all'))
+    playlistToastTimer.current = setTimeout(() => setPlaylistToast(null), 2500)
+  }
+
+  function createPlaylistAndAdd(name) {
+    const video = addToPlaylistVideo
+    const videos = addAllVideos
+    setPlaylists(prev => createPlaylist(prev, name, video ?? null))
+    if (videos) {
+      setPlaylists(prev => {
+        const newPl = prev[prev.length - 1]
+        return addAllToPlaylist(prev, newPl.id, videos)
+      })
+    }
+    setAddToPlaylistVideo(null)
+    setAddAllVideos(null)
   }
 
   function playVideo(video) {
@@ -130,6 +186,19 @@ export default function App() {
         gameTime,
         setId:        user.set?.id,
       })
+    }
+    if (activePlaylistId) {
+      const pl = playlists.find(p => p.id === activePlaylistId)
+      const nextIdx = playlistIndex + 1
+      if (pl && nextIdx < pl.videos.length) {
+        setPlaylistIndex(nextIdx)
+        playVideo(pl.videos[nextIdx])
+        return
+      } else {
+        setActivePlaylistId(null)
+        setPlaylistIndex(0)
+        setShowQueue(false)
+      }
     }
     setIsPlaying(false)
     setCurrentVideo(null)
@@ -168,6 +237,9 @@ export default function App() {
         setId:        user.set?.id,
       })
     }
+    setActivePlaylistId(null)
+    setPlaylistIndex(0)
+    setShowQueue(false)
     setIsPlaying(false)
     setCurrentVideo(null)
   }
@@ -238,11 +310,20 @@ export default function App() {
   const isInPlayer  = currentVideo !== null
   const currentNode = navStack.length > 0 ? navStack[navStack.length - 1] : null
 
+  const playlistProps = {
+    playlists,
+    onAddToPlaylist:  (v) => setAddToPlaylistVideo(v),
+    onAddAllPicker:   (vs) => setAddAllVideos(vs),
+    onPlaylistsChange: setPlaylists,
+    onPlayPlaylist:   playPlaylist,
+  }
+
   const sharedGridProps = {
     favorites,
     onToggleFavorite:  toggleFavorite,
     onBack:            goBack,
     onDownloaded:      openDownloaded,
+    onPlaylists:       openPlaylists,
     onLogout:          handleLogout,
     onSwitchSubuser:   () => setShowSubuserPicker(true),
     currentSubuser,
@@ -301,7 +382,13 @@ export default function App() {
 
       {/* Descargados */}
       {!isInPlayer && showDownloaded && (
-        <DownloadedList onPlay={playVideo} categories={categories} />
+        <DownloadedList
+          key={downloadedTab}
+          onPlay={playVideo}
+          categories={categories}
+          initialTab={downloadedTab}
+          {...playlistProps}
+        />
       )}
 
       {/* Reproductor 360° */}
@@ -328,26 +415,53 @@ export default function App() {
             onPlayPause={togglePlayPause}
             onToggleAutoRotate={() => setAutoRotate(r => !r)}
             onVolumeChange={setVolume}
-            onSeek={t => playerRef.current?.seekTo(t)}
+            onSeek={s => playerRef.current?.seekTo(s)}
             onStop={handleStop}
             visible={showControls}
+            hasQueue={Boolean(activePlaylistId)}
+            showQueue={showQueue}
+            onToggleQueue={() => setShowQueue(v => !v)}
           />
+          {activePlaylistId && (
+            <NowPlayingQueue
+              playlist={playlists.find(p => p.id === activePlaylistId)}
+              index={playlistIndex}
+              visible={showQueue}
+              onJump={i => { setPlaylistIndex(i); playVideo(playlists.find(p => p.id === activePlaylistId).videos[i]) }}
+              onExit={() => { setShowQueue(false); setActivePlaylistId(null); setPlaylistIndex(0) }}
+            />
+          )}
         </>
       )}
 
       {confirmStop && (
         <div className="stop-overlay" role="presentation" onClick={() => setConfirmStop(false)} onKeyDown={e => { if (e.key === 'Escape') setConfirmStop(false) }}>
           <div className="stop-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
-            <p className="stop-dialog__title">¿Salir del vídeo?</p>
+            <p className="stop-dialog__title">{t('confirm_stop_title')}</p>
             <div className="stop-dialog__actions">
               <button className="stop-btn stop-btn--cancel" onClick={() => setConfirmStop(false)}>
-                Continuar
+                {t('confirm_stop_continue')}
               </button>
               <button className="stop-btn stop-btn--confirm" onClick={doStop}>
-                Salir
+                {t('confirm_stop_exit')}
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {(addToPlaylistVideo || addAllVideos) && (
+        <AddToPlaylistModal
+          playlists={playlists}
+          onSelect={addToPlaylistVideo ? handleAddVideoToPlaylist : handleAddAllToPlaylist}
+          onCreate={createPlaylistAndAdd}
+          onClose={() => { setAddToPlaylistVideo(null); setAddAllVideos(null) }}
+        />
+      )}
+
+      {playlistToast && (
+        <div style={{ position: 'fixed', bottom: 32, left: '50%', transform: 'translateX(-50%)', background: 'rgba(14,26,40,0.97)', border: '1px solid rgb(var(--color-primary-rgb)/0.4)', borderRadius: 12, padding: '12px 28px', color: '#fff', fontSize: 15, fontWeight: 600, zIndex: 1000, pointerEvents: 'none', animation: 'fadeInUp 0.2s ease' }}>
+          {playlistToast}
         </div>
       )}
     </div>

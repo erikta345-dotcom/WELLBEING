@@ -1,5 +1,6 @@
 import { Slider } from '@/components/ui/slider'
 import { Play, Pause, Volume2, VolumeX, Volume1, RotateCcw, X, SkipBack, SkipForward } from 'lucide-react'
+import { useT } from '@/lib/i18n'
 
 function fmt(s) {
   if (!s || !isFinite(s)) return '0:00'
@@ -15,7 +16,9 @@ const btnLg   = `${btnBase} w-[62px] h-[62px] bg-white/[0.16] border-white/[0.38
 export default function PlayerControls({
   isPlaying, autoRotate, videoName, currentTime, duration,
   volume, onPlayPause, onToggleAutoRotate, onStop, onVolumeChange, onSeek, visible,
+  onToggleQueue, hasQueue, showQueue,
 }) {
+  const { t } = useT()
   const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0
 
@@ -30,9 +33,9 @@ export default function PlayerControls({
         <button
           className="flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold text-white/60 bg-white/[0.08] border border-white/[0.16] rounded-full cursor-pointer transition-all hover:bg-[rgba(192,57,43,0.18)] hover:border-[rgba(192,57,43,0.45)] hover:text-[#e05555]"
           onClick={onStop}
-          aria-label="Cerrar reproductor"
+          aria-label={t('player_close')}
         >
-          <X size={13} /> Cerrar
+          <X size={13} /> {t('player_close')}
         </button>
       </div>
 
@@ -54,7 +57,7 @@ export default function PlayerControls({
             <button
               className={btnSm}
               onClick={() => onSeek?.(Math.max(0, currentTime - 10))}
-              aria-label="Retroceder 10 segundos"
+              aria-label={t('player_skip_back')}
             >
               <span className="flex flex-col items-center gap-px leading-none">
                 <SkipBack className="w-4 h-4" />
@@ -66,7 +69,7 @@ export default function PlayerControls({
             <button
               className={btnLg}
               onClick={onPlayPause}
-              aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
+              aria-label={isPlaying ? t('player_pause') : t('player_play')}
             >
               {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
             </button>
@@ -75,7 +78,7 @@ export default function PlayerControls({
             <button
               className={btnSm}
               onClick={() => onSeek?.(Math.min(duration, currentTime + 10))}
-              aria-label="Avanzar 10 segundos"
+              aria-label={t('player_skip_fwd')}
             >
               <span className="flex flex-col items-center gap-px leading-none">
                 <SkipForward className="w-4 h-4" />
@@ -89,11 +92,27 @@ export default function PlayerControls({
           </div>
 
           <div className="player-bottom__right">
+            {hasQueue && (
+              <button
+                className={`${btnSm} ${showQueue ? 'bg-[rgb(var(--color-primary-rgb)/0.22)] border-[rgb(var(--color-primary-rgb)/0.55)] text-[var(--color-primary)]' : ''}`}
+                onClick={onToggleQueue}
+                aria-label={t('player_queue')}
+                title={t('player_queue')}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+                  <line x1="3" y1="4" x2="21" y2="4"/>
+                  <line x1="3" y1="10" x2="13" y2="10"/>
+                  <line x1="3" y1="15" x2="13" y2="15"/>
+                  <line x1="3" y1="20" x2="13" y2="20"/>
+                  <polygon points="16,8 16,21 23,14.5" strokeLinejoin="round"/>
+                </svg>
+              </button>
+            )}
             <div className="player-volume">
               <button
                 className={btnSm}
                 onClick={() => onVolumeChange(volume === 0 ? 1 : 0)}
-                aria-label={volume === 0 ? 'Activar sonido' : 'Silenciar'}
+                aria-label={volume === 0 ? t('player_unmute') : t('player_mute')}
               >
                 <VolumeIcon className="w-4 h-4" />
               </button>

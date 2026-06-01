@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from 'react'
+import { useT } from '@/lib/i18n'
 
 export default function SubuserPicker({ subusuarios = [], current, onSelect, onSkip, canCancel }) {
+  const { t } = useT()
   const [query, setQuery] = useState('')
   const [open,  setOpen]  = useState(false)
   const inputRef = useRef(null)
@@ -28,20 +30,20 @@ export default function SubuserPicker({ subusuarios = [], current, onSelect, onS
         </span>
 
         <div className="subuser-footer">
-          <button className="subuser-skip" onClick={onSkip}>Sin residente</button>
+          <button className="subuser-skip" onClick={onSkip}>{t('subuser_skip')}</button>
           {canCancel && (
-            <button className="subuser-cancel" onClick={onSkip}>Cancelar</button>
+            <button className="subuser-cancel" onClick={onSkip}>{t('subuser_cancel')}</button>
           )}
         </div>
 
-        <p className="subuser-title">¿Quién va a usar la sesión?</p>
+        <p className="subuser-title">{t('subuser_title')}</p>
 
         <div className="subuser-combo">
           <input
             ref={inputRef}
             className="subuser-combo__input"
             type="text"
-            placeholder="Buscar residente…"
+            placeholder={t('subuser_search')}
             value={query}
             onChange={e => { setQuery(e.target.value); setOpen(true) }}
             onFocus={() => setOpen(true)}

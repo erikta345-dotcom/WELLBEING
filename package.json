@@ -9,8 +9,9 @@
     "preview": "electron-vite preview",
     "encrypt": "node scripts/encrypt-video.js",
     "test": "vitest run",
+    "test:unit": "vitest run --exclude src/main/__tests__/*Live*",
     "test:watch": "vitest",
-    "dist": "npm run build && electron-builder"
+    "dist": "npm run test:unit && npm run build && electron-builder"
   },
   "build": {
     "appId": "eu.oroi.360",

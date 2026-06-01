@@ -3,6 +3,7 @@ import NavPanel from './NavPanel'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { cdnUrl } from '@/lib/utils'
+import { useT } from '@/lib/i18n'
 
 const PAGE_SIZE = 9
 
@@ -12,7 +13,8 @@ function sanitizeName(name) {
 
 import { activeDownloads } from '@/lib/downloadState'
 
-export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHome, onBack, onDownloaded, onLogout, onSwitchSubuser, currentSubuser }) {
+export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHome, onBack, onDownloaded, onLogout, onPlaylists, onSwitchSubuser, currentSubuser }) {
+  const { t } = useT()
   const [videos,        setVideos]        = useState(videosProp ?? [])
   const [page,          setPage]          = useState(0)
   const [loading,       setLoading]       = useState(!videosProp)
@@ -141,9 +143,9 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
 
   if (loading) {
     return (
-      <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onLogout={onLogout} onSwitchSubuser={onSwitchSubuser} currentSubuser={currentSubuser} footer={homeBtn}>
+      <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onPlaylists={onPlaylists} onLogout={onLogout} onSwitchSubuser={onSwitchSubuser} currentSubuser={currentSubuser} footer={homeBtn}>
         <div className="nav-panel__grid-wrap nav-panel__grid-wrap--scroll" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-          <span style={{ color: 'var(--color-dim)', fontSize: 'var(--font-size-lg)' }}>Cargando…</span>
+          <span style={{ color: 'var(--color-dim)', fontSize: 'var(--font-size-lg)' }}>{t('vg_loading')}</span>
         </div>
       </NavPanel>
     )
@@ -151,16 +153,16 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
 
   if (videos.length === 0) {
     return (
-      <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onLogout={onLogout} onSwitchSubuser={onSwitchSubuser} currentSubuser={currentSubuser} footer={homeBtn}>
+      <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onPlaylists={onPlaylists} onLogout={onLogout} onSwitchSubuser={onSwitchSubuser} currentSubuser={currentSubuser} footer={homeBtn}>
         <div className="nav-panel__grid-wrap nav-panel__grid-wrap--scroll" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 300 }}>
-          <span style={{ color: 'var(--color-dim)', fontSize: 'var(--font-size-lg)' }}>Sin vídeos todavía</span>
+          <span style={{ color: 'var(--color-dim)', fontSize: 'var(--font-size-lg)' }}>{t('vg_empty')}</span>
         </div>
       </NavPanel>
     )
   }
 
   return (
-    <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onLogout={onLogout} onSwitchSubuser={onSwitchSubuser} currentSubuser={currentSubuser} footer={
+    <NavPanel canGoBack onBack={onBack} onDownloaded={onDownloaded} onPlaylists={onPlaylists} onLogout={onLogout} onSwitchSubuser={onSwitchSubuser} currentSubuser={currentSubuser} footer={
       <>
         <Button variant="ghost" className={`nav-arrow ${page === 0 ? 'nav-arrow--hidden' : ''}`} onClick={() => setPage(p => Math.max(0, p - 1))} aria-label="Anterior">
           ‹
@@ -211,7 +213,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
                         style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 4, padding: '2px 8px', cursor: 'pointer' }}
                         onClick={e => { e.stopPropagation(); handleCancel(v) }}
                       >
-                        Cancelar
+                        {t('vg_cancel')}
                       </button>
                     </>
                   ) : isDownloaded ? (
@@ -240,8 +242,8 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
       </div>
       {toasts.length > 0 && (
         <div style={{ position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, zIndex: 1000, pointerEvents: 'none' }}>
-          {toasts.map(t => (
-            <div key={t.id} style={{
+          {toasts.map(toast => (
+            <div key={toast.id} style={{
               background: 'rgba(14,26,40,0.97)',
               border: '1px solid rgb(var(--color-primary-rgb)/0.5)',
               borderRadius: 16,
@@ -256,7 +258,7 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
               animation: 'fadeInUp 0.25s ease',
             }}>
               <span style={{ color: 'var(--color-primary)', fontSize: 26 }}>✓</span>
-              <span><span style={{ color: 'var(--color-primary)' }}>{t.name}</span> descargado</span>
+              <span>{t('vg_downloaded_toast', { name: toast.name })}</span>
             </div>
           ))}
         </div>

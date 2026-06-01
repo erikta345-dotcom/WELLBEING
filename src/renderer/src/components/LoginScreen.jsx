@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import { useT } from '@/lib/i18n'
+import LangPicker from './LangPicker'
 
 export default function LoginScreen({ onLogin, initialUsername = '', initialPassword = '' }) {
+  const { t } = useT()
   const [username, setUsername] = useState(initialUsername)
   const [password, setPassword] = useState(initialPassword)
   const [error,    setError]    = useState('')
@@ -18,12 +21,13 @@ export default function LoginScreen({ onLogin, initialUsername = '', initialPass
       window.oRoi.saveCredentials(creds)
       onLogin(result.user, creds)
     } else {
-      setError('Usuario o contraseña incorrectos')
+      setError(t('login_error'))
     }
   }
 
   return (
     <div className="login-screen">
+      <div style={{ position: 'fixed', top: 16, right: 16, zIndex: 100 }}><LangPicker /></div>
       <div className="login-glow login-glow--top" />
       <div className="login-glow login-glow--bottom" />
 
@@ -33,11 +37,11 @@ export default function LoginScreen({ onLogin, initialUsername = '', initialPass
           <span className="login-logo__badge">360°</span>
         </div>
 
-        <p className="login-subtitle">Accede a tu experiencia personalizada</p>
+        <p className="login-subtitle">{t('login_subtitle')}</p>
 
         <form className="login-form" onSubmit={handleSubmit} noValidate>
           <div className="login-field">
-            <label className="login-label" htmlFor="login-user">Usuario</label>
+            <label className="login-label" htmlFor="login-user">{t('login_user_label')}</label>
             <input
               id="login-user"
               className="login-input"
@@ -45,13 +49,13 @@ export default function LoginScreen({ onLogin, initialUsername = '', initialPass
               autoComplete="username"
               value={username}
               onChange={e => setUsername(e.target.value)}
-              placeholder="Nombre de usuario"
+              placeholder={t('login_user_placeholder')}
               disabled={loading}
             />
           </div>
 
           <div className="login-field">
-            <label className="login-label" htmlFor="login-pass">Contraseña</label>
+            <label className="login-label" htmlFor="login-pass">{t('login_pass_label')}</label>
             <input
               id="login-pass"
               className="login-input"
@@ -70,7 +74,7 @@ export default function LoginScreen({ onLogin, initialUsername = '', initialPass
             {loading ? (
               <span className="login-btn__spinner" />
             ) : (
-              'Entrar'
+              t('login_btn')
             )}
           </button>
         </form>
