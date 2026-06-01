@@ -4,10 +4,11 @@ import { useT } from '@/lib/i18n'
 
 export default function PlaylistManager({ playlists, onClose, onChange, onPlay }) {
   const { t } = useT()
-  const [view,      setView]      = useState('list')
-  const [newName,   setNewName]   = useState('')
-  const [creating,  setCreating]  = useState(false)
-  const [dragOver,  setDragOver]  = useState(null)
+  const [view,             setView]             = useState('list')
+  const [newName,          setNewName]          = useState('')
+  const [creating,         setCreating]         = useState(false)
+  const [dragOver,         setDragOver]         = useState(null)
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false)
   const dragIndex = useRef(null)
 
   const activePlaylist = playlists.find(p => p.id === view)
@@ -121,7 +122,14 @@ export default function PlaylistManager({ playlists, onClose, onChange, onPlay }
             <p className="dl-header__count">{playlists.length} {t(playlists.length === 1 ? 'pl_lista' : 'pl_listas')}</p>
           </div>
         </div>
-        {onClose && <button type="button" className="pl-close-btn" onClick={onClose} aria-label={t('player_close')} title={t('player_close')}>{t('common_close')}</button>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {playlists.length > 0 && (
+            <button type="button" className="dl-delete-all-btn" onClick={() => setConfirmDeleteAll(true)}>
+              {t('dl_delete_all')}
+            </button>
+          )}
+          {onClose && <button type="button" className="pl-close-btn" onClick={onClose} aria-label={t('player_close')} title={t('player_close')}>{t('common_close')}</button>}
+        </div>
       </div>
 
       {playlists.length === 0 && !creating ? (
@@ -179,6 +187,19 @@ export default function PlaylistManager({ playlists, onClose, onChange, onPlay }
         </div>
       ) : (
         <button type="button" className="pl-new-btn" onClick={() => setCreating(true)}>{t('pl_new')}</button>
+      )}
+
+      {confirmDeleteAll && (
+        <div className="stop-overlay" role="presentation" onClick={() => setConfirmDeleteAll(false)} onKeyDown={e => { if (e.key === 'Escape') setConfirmDeleteAll(false) }}>
+          <div className="stop-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+            <p className="stop-dialog__title">{t('dl_confirm_delete_all_title')}</p>
+            <p className="stop-dialog__sub">{playlists.length} {t(playlists.length === 1 ? 'pl_lista' : 'pl_listas')}</p>
+            <div className="stop-dialog__actions">
+              <button type="button" className="stop-btn stop-btn--cancel" onClick={() => setConfirmDeleteAll(false)}>{t('common_cancel')}</button>
+              <button type="button" className="stop-btn stop-btn--confirm" onClick={() => { onChange([]); setConfirmDeleteAll(false); setView('list') }}>{t('dl_delete_all')}</button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

@@ -24,6 +24,10 @@ function loadFavorites() {
   catch { return {} }
 }
 
+function loadPlaylists(userId) {
+  return window.oRoi.loadPlaylists(userId)
+}
+
 function findLocal(name, nodes = []) {
   return findLocalNode(name, nodes)
 }
@@ -60,6 +64,17 @@ export default function App() {
   const elapsedWatchRef    = useRef(0)
   const sessionIdRef       = useRef(null)
   const playlistToastTimer = useRef(null)
+  const playlistUserIdRef  = useRef(null)
+
+  function saveAndSetPlaylists(updater) {
+    setPlaylists(prev => {
+      const next = typeof updater === 'function' ? updater(prev) : updater
+      if (playlistUserIdRef.current) {
+        window.oRoi.savePlaylists(playlistUserIdRef.current, next)
+      }
+      return next
+    })
+  }
 
   const handlePlayerClick = useCallback(() => {
     setShowControls(true)
@@ -127,31 +142,42 @@ export default function App() {
 
   function handleAddVideoToPlaylist(playlistId) {
     if (!addToPlaylistVideo) return
-    setPlaylists(prev => addVideoToPlaylist(prev, playlistId, addToPlaylistVideo))
+    const pl = playlists.find(p => p.id === playlistId)
+    const vName = addToPlaylistVideo.name
+    saveAndSetPlaylists(prev => addVideoToPlaylist(prev, playlistId, addToPlaylistVideo))
     setAddToPlaylistVideo(null)
+    clearTimeout(playlistToastTimer.current)
+    setPlaylistToast({ video: vName, playlist: pl?.name ?? '' })
+    playlistToastTimer.current = setTimeout(() => setPlaylistToast(null), 2500)
   }
 
   function handleAddAllToPlaylist(playlistId) {
     if (!addAllVideos) return
-    setPlaylists(prev => addAllToPlaylist(prev, playlistId, addAllVideos))
+    const pl = playlists.find(p => p.id === playlistId)
+    const count = addAllVideos.length
+    saveAndSetPlaylists(prev => addAllToPlaylist(prev, playlistId, addAllVideos))
     setAddAllVideos(null)
     clearTimeout(playlistToastTimer.current)
-    setPlaylistToast(t('dl_add_all'))
+    setPlaylistToast({ count, playlist: pl?.name ?? '' })
     playlistToastTimer.current = setTimeout(() => setPlaylistToast(null), 2500)
   }
 
   function createPlaylistAndAdd(name) {
     const video = addToPlaylistVideo
     const videos = addAllVideos
-    setPlaylists(prev => createPlaylist(prev, name, video ?? null))
+    saveAndSetPlaylists(prev => createPlaylist(prev, name, video ?? null))
     if (videos) {
-      setPlaylists(prev => {
+      saveAndSetPlaylists(prev => {
         const newPl = prev[prev.length - 1]
         return addAllToPlaylist(prev, newPl.id, videos)
       })
     }
     setAddToPlaylistVideo(null)
     setAddAllVideos(null)
+    clearTimeout(playlistToastTimer.current)
+    const addedCount = videos?.length ?? (video ? 1 : 0)
+    setPlaylistToast({ created: name, count: addedCount })
+    playlistToastTimer.current = setTimeout(() => setPlaylistToast(null), 2800)
   }
 
   function playVideo(video) {
@@ -244,7 +270,7 @@ export default function App() {
     setCurrentVideo(null)
   }
 
-  function handleLogin(userData, creds) {
+  async function handleLogin(userData, creds) {
     if (creds) setSavedCreds(creds)
     applyBranding(userData.company)
     window.oRoi.setCurrentUser(userData.id)
@@ -252,6 +278,8 @@ export default function App() {
       const apiCats = buildCategoriesFromSet(userData.set)
       if (apiCats.length > 0) setCategories(apiCats)
     }
+    playlistUserIdRef.current = userData.id
+    setPlaylists(await loadPlaylists(userData.id))
     setUser(userData)
     setCurrentSubuser(null)
     setShowSubuserPicker(true)
@@ -286,6 +314,8 @@ export default function App() {
       window.oRoi.updateSession({ sessionId: sessionIdRef.current })
       sessionIdRef.current = null
     }
+    if (playlistUserIdRef.current) window.oRoi.savePlaylists(playlistUserIdRef.current, playlists)
+    playlistUserIdRef.current = null
     setUser(null)
     setCategories([])
   }
@@ -314,7 +344,7 @@ export default function App() {
     playlists,
     onAddToPlaylist:  (v) => setAddToPlaylistVideo(v),
     onAddAllPicker:   (vs) => setAddAllVideos(vs),
-    onPlaylistsChange: setPlaylists,
+    onPlaylistsChange: saveAndSetPlaylists,
     onPlayPlaylist:   playPlaylist,
   }
 
@@ -325,6 +355,7 @@ export default function App() {
     onDownloaded:      openDownloaded,
     onPlaylists:       openPlaylists,
     onLogout:          handleLogout,
+    onQuit:            () => window.oRoi.quitApp(),
     onSwitchSubuser:   () => setShowSubuserPicker(true),
     currentSubuser,
   }
@@ -371,6 +402,7 @@ export default function App() {
           videos={currentNode.videos?.length ? currentNode.videos : undefined}
           onPlay={playVideo}
           onHome={goHome}
+          onAddToPlaylist={(v) => setAddToPlaylistVideo(v)}
           {...sharedGridProps}
         />
       )}
@@ -383,10 +415,10 @@ export default function App() {
       {/* Descargados */}
       {!isInPlayer && showDownloaded && (
         <DownloadedList
-          key={downloadedTab}
           onPlay={playVideo}
           categories={categories}
-          initialTab={downloadedTab}
+          tab={downloadedTab}
+          onTabChange={setDownloadedTab}
           {...playlistProps}
         />
       )}
@@ -428,7 +460,7 @@ export default function App() {
               index={playlistIndex}
               visible={showQueue}
               onJump={i => { setPlaylistIndex(i); playVideo(playlists.find(p => p.id === activePlaylistId).videos[i]) }}
-              onExit={() => { setShowQueue(false); setActivePlaylistId(null); setPlaylistIndex(0) }}
+              onExit={() => setShowQueue(false)}
             />
           )}
         </>
@@ -452,16 +484,29 @@ export default function App() {
 
       {(addToPlaylistVideo || addAllVideos) && (
         <AddToPlaylistModal
+          video={addToPlaylistVideo ?? undefined}
+          videos={addAllVideos ?? undefined}
           playlists={playlists}
-          onSelect={addToPlaylistVideo ? handleAddVideoToPlaylist : handleAddAllToPlaylist}
-          onCreate={createPlaylistAndAdd}
+          onAdd={handleAddVideoToPlaylist}
+          onAddAll={handleAddAllToPlaylist}
+          onCreateAndAdd={createPlaylistAndAdd}
           onClose={() => { setAddToPlaylistVideo(null); setAddAllVideos(null) }}
         />
       )}
 
       {playlistToast && (
-        <div style={{ position: 'fixed', bottom: 32, left: '50%', transform: 'translateX(-50%)', background: 'rgba(14,26,40,0.97)', border: '1px solid rgb(var(--color-primary-rgb)/0.4)', borderRadius: 12, padding: '12px 28px', color: '#fff', fontSize: 15, fontWeight: 600, zIndex: 50, pointerEvents: 'none', animation: 'fadeInUp 0.2s ease' }}>
-          {playlistToast}
+        <div style={{ position: 'fixed', bottom: 32, left: '50%', transform: 'translateX(-50%)', background: 'rgba(14,26,40,0.97)', border: '1px solid rgb(var(--color-primary-rgb)/0.4)', borderRadius: 12, padding: '12px 28px', color: '#fff', fontSize: 15, fontWeight: 600, zIndex: 50, pointerEvents: 'none', animation: 'fadeInUp 0.2s ease', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ color: 'var(--color-primary)', fontSize: 18 }}>♫</span>
+          <span>
+            {playlistToast.created
+              ? playlistToast.count > 0
+                ? t('toast_playlist_created_with', { name: playlistToast.created, count: playlistToast.count, videos: t(playlistToast.count !== 1 ? 'dl_videos' : 'dl_video') })
+                : t('toast_playlist_created', { name: playlistToast.created })
+              : playlistToast.video
+                ? t('toast_added_to_playlist', { video: playlistToast.video, playlist: playlistToast.playlist })
+                : t('toast_all_added', { count: playlistToast.count, videos: t(playlistToast.count !== 1 ? 'dl_videos' : 'dl_video'), playlist: playlistToast.playlist })
+            }
+          </span>
         </div>
       )}
     </div>

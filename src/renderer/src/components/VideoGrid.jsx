@@ -13,7 +13,7 @@ function sanitizeName(name) {
 
 import { activeDownloads } from '@/lib/downloadState'
 
-export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHome, onBack, onDownloaded, onLogout, onPlaylists, onSwitchSubuser, currentSubuser }) {
+export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHome, onBack, onDownloaded, onLogout, onPlaylists, onSwitchSubuser, currentSubuser, onAddToPlaylist }) {
   const { t } = useT()
   const [fetchedVideos, setFetchedVideos] = useState([])
   const [page,          setPage]          = useState(0)
@@ -233,6 +233,23 @@ export default function VideoGrid({ categoryId, videos: videosProp, onPlay, onHo
                   ) : null}
                 </div>
 
+                {isDownloaded && !isDownloading && onAddToPlaylist && (
+                  <button
+                    type="button"
+                    className="video-card-playlist-badge"
+                    onClick={e => { e.stopPropagation(); onAddToPlaylist({ ...v, path: localPath }) }}
+                    aria-label="Añadir a lista"
+                    title="Añadir a lista"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" width="14" height="14">
+                      <line x1="5" y1="7" x2="17" y2="7"/>
+                      <line x1="5" y1="11" x2="13" y2="11"/>
+                      <line x1="5" y1="15" x2="10" y2="15"/>
+                      <line x1="16" y1="13" x2="16" y2="19"/>
+                      <line x1="13" y1="16" x2="19" y2="16"/>
+                    </svg>
+                  </button>
+                )}
                 {v.duration && (
                   <span className="absolute bottom-3 right-3 z-10 text-[11px] font-bold text-white/90 bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded-full">
                     {typeof v.duration === 'string' ? v.duration : formatDuration(v.duration)}
