@@ -3,20 +3,34 @@ import NavPanel from './NavPanel'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { cdnUrl } from '@/lib/utils'
+import { useT } from '@/lib/i18n'
 
 const PAGE_SIZE = 6
 const EMPTY_CATEGORIES = []
 const EMPTY_FAVORITES = {}
 
-export default function CategoryGrid({ categories = EMPTY_CATEGORIES, onSelect, favorites = EMPTY_FAVORITES, onToggleFavorite, onDownloaded, onLogout, onSwitchSubuser, currentSubuser }) {
+export default function CategoryGrid({ categories = EMPTY_CATEGORIES, onSelect, favorites = EMPTY_FAVORITES, onToggleFavorite, onDownloaded, onLogout, onPlaylists, onSwitchSubuser, currentSubuser }) {
+  const { t } = useT()
   const [page, setPage] = useState(0)
   const totalPages = Math.ceil(categories.length / PAGE_SIZE)
   const visible = categories.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+
+  if (categories.length === 0) {
+    return (
+      <NavPanel canGoBack={false} onDownloaded={onDownloaded} onPlaylists={onPlaylists} onLogout={onLogout} onSwitchSubuser={onSwitchSubuser} currentSubuser={currentSubuser} footer={<div style={{ height: 52 }} />}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, gap: 16, minHeight: 300 }}>
+          <div style={{ width: 44, height: 44, borderRadius: '50%', border: '3px solid rgb(var(--color-primary-rgb)/0.15)', borderTopColor: 'var(--color-primary)', animation: 'spin 0.8s linear infinite' }} />
+          <span style={{ color: 'var(--color-dim)', fontSize: 'var(--font-size-lg)' }}>{t('vg_loading')}</span>
+        </div>
+      </NavPanel>
+    )
+  }
 
   return (
     <NavPanel
       canGoBack={false}
       onDownloaded={onDownloaded}
+      onPlaylists={onPlaylists}
       onLogout={onLogout}
       onSwitchSubuser={onSwitchSubuser}
       currentSubuser={currentSubuser}

@@ -19,7 +19,7 @@ const homeIconBtn = (onClick) => (
 
 const PAGE_SIZE = 6
 
-export default function NavGrid({ items, onSelect, onHome, onBack, onDownloaded, onLogout, onSwitchSubuser, currentSubuser }) {
+export default function NavGrid({ items, onSelect, onHome, onBack, onDownloaded, onLogout, onPlaylists, onSwitchSubuser, currentSubuser }) {
   const [page, setPage] = useState(0)
   const totalPages = Math.ceil(items.length / PAGE_SIZE)
   const visible = items.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
@@ -29,6 +29,7 @@ export default function NavGrid({ items, onSelect, onHome, onBack, onDownloaded,
       canGoBack
       onBack={onBack}
       onDownloaded={onDownloaded}
+      onPlaylists={onPlaylists}
       onLogout={onLogout}
       onSwitchSubuser={onSwitchSubuser}
       currentSubuser={currentSubuser}

@@ -1,6 +1,11 @@
+import { useT } from '@/lib/i18n'
+import LangPicker from './LangPicker'
+
 const iconBtnCls = 'flex items-center justify-center w-11 h-11 rounded-full bg-white/[0.07] border border-white/[0.14] text-white/55 cursor-pointer transition-all hover:bg-[rgb(var(--color-primary-rgb)/0.12)] hover:border-[rgb(var(--color-primary-rgb)/0.40)] hover:text-[var(--color-primary)] hover:shadow-[0_0_12px_rgb(var(--color-primary-rgb)/0.15)] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]'
 
-export default function NavPanel({ canGoBack, onBack, onDownloaded, onLogout, onSwitchSubuser, currentSubuser, children, footer }) {
+export default function NavPanel({ canGoBack, onBack, onDownloaded, onLogout, onPlaylists, onSwitchSubuser, currentSubuser, children, footer }) {
+  const { t } = useT()
+
   return (
     <main className="nav-screen">
 
@@ -9,7 +14,7 @@ export default function NavPanel({ canGoBack, onBack, onDownloaded, onLogout, on
           ? <button
               className="flex items-center gap-[7px] text-[15px] font-semibold text-white/55 bg-transparent border-none rounded-full px-[14px] py-2 cursor-pointer tracking-wide transition-colors hover:text-white hover:bg-white/[0.07] focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               onClick={onBack}
-            >← Volver</button>
+            >{t('nav_back')}</button>
           : <div />
         }
         <span
@@ -32,20 +37,32 @@ export default function NavPanel({ canGoBack, onBack, onDownloaded, onLogout, on
               </svg>
             </button>
           )}
-          <button className={iconBtnCls} onClick={onDownloaded} title="Mis vídeos">
+          {onPlaylists && (
+            <button className={iconBtnCls} onClick={onPlaylists} title={t('nav_my_playlists')}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                <line x1="3" y1="4" x2="21" y2="4"/>
+                <line x1="3" y1="10" x2="13" y2="10"/>
+                <line x1="3" y1="15" x2="13" y2="15"/>
+                <line x1="3" y1="20" x2="13" y2="20"/>
+                <polygon points="16,8 16,21 23,14.5" strokeLinejoin="round"/>
+              </svg>
+            </button>
+          )}
+          <button className={iconBtnCls} onClick={onDownloaded} title={t('nav_my_videos')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
               <line x1="12" y1="11" x2="12" y2="16"/>
               <polyline points="9.5 13.5 12 16 14.5 13.5"/>
             </svg>
           </button>
-          <button className={iconBtnCls} onClick={onLogout} title="Cerrar sesión">
+          <button className={iconBtnCls} onClick={onLogout} title={t('nav_logout')}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
               <polyline points="16 17 21 12 16 7"/>
               <line x1="21" y1="12" x2="9" y2="12"/>
             </svg>
           </button>
+          <LangPicker />
         </div>
       </div>
 

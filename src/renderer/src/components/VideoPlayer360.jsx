@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, forwardRef, useImperativeHandle } from 'react'
 import * as THREE from 'three'
+import { useT } from '@/lib/i18n'
 
 const AUTO_ROTATE_SPEED    = 0.0004
 const ARROW_STEP           = 0.04
 const PROGRESS_THROTTLE_MS = 250   // Limita re-renders de la barra de progreso
 
 const VideoPlayer360 = forwardRef(function VideoPlayer360({ url, isPlaying, autoRotate, onTimeUpdate, onEnded, onPlayerClick, volume = 1, loop = false }, ref) {
+  const { t } = useT()
   const containerRef  = useRef(null)
   const stateRef      = useRef(null)
   const isPlayingRef  = useRef(isPlaying)
@@ -353,12 +355,12 @@ const VideoPlayer360 = forwardRef(function VideoPlayer360({ url, isPlaying, auto
       {showOverlay && (
         <div className="loading-overlay">
           {status === 'error' ? (
-            <p className="loading-text" style={{ color: '#e05555' }}>Error al cargar el vídeo</p>
+            <p className="loading-text" style={{ color: '#e05555' }}>{t('player_load_error')}</p>
           ) : (
             <>
               <div className="loading-spinner" />
               <p className="loading-text">
-                {status === 'cargando' ? 'Preparando vídeo…' : `Cargando… ${buffered}%`}
+                {status === 'cargando' ? t('player_preparing') : t('player_buffering', { pct: buffered })}
               </p>
               <div className="loading-bar-track">
                 <div className="loading-bar-fill" style={{ width: `${buffered}%` }} />

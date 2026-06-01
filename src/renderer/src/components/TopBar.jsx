@@ -1,6 +1,9 @@
+import { useT } from '@/lib/i18n'
+
 const EMPTY_BREADCRUMB = []
 
 export default function TopBar({ view, canGoBack, onHome, onBack, onDownloaded, breadcrumb = EMPTY_BREADCRUMB }) {
+  const { t } = useT()
   const iconBtn = (active) =>
     `flex items-center gap-[7px] text-[13px] font-semibold rounded-full px-4 py-2 border cursor-pointer tracking-wide transition-all duration-150 ${
       active
@@ -17,12 +20,12 @@ export default function TopBar({ view, canGoBack, onHome, onBack, onDownloaded, 
           <button
             className="flex items-center gap-[7px] text-sm font-semibold text-white/45 bg-transparent border-none rounded-full px-3 py-[7px] cursor-pointer tracking-wide transition-colors hover:text-white hover:bg-white/[0.07]"
             onClick={onBack}
-            aria-label="Volver"
+            aria-label={t('common_back')}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15">
               <path d="M19 12H5M12 5l-7 7 7 7"/>
             </svg>
-            Volver
+            {t('common_back')}
           </button>
         ) : <div />}
         {breadcrumb.length > 0 && (
@@ -49,7 +52,7 @@ export default function TopBar({ view, canGoBack, onHome, onBack, onDownloaded, 
             <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/>
             <path d="M9 21V12h6v9"/>
           </svg>
-          Inicio
+          {t('nav_home')}
         </button>
 
         <button className={iconBtn(view === 'downloaded')} onClick={onDownloaded}>
@@ -57,7 +60,7 @@ export default function TopBar({ view, canGoBack, onHome, onBack, onDownloaded, 
             <path d="M12 3v13M6 11l6 6 6-6"/>
             <path d="M3 19h18"/>
           </svg>
-          Descargados
+          {t('nav_downloaded')}
         </button>
       </nav>
 
