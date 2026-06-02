@@ -79,7 +79,8 @@ npm run dev
 ```
 
 Starts Electron with hot-reload (Vite HMR). DevTools open automatically.
-
+ 
+  - .exe instalado → app.isPackaged = true → isDev = false → usa BACKEND_URL                                                                                                          - npm run dev → app.isPackaged = false → isDev = true → usa localhost:8080 
 ---
 
 ## Available Scripts
