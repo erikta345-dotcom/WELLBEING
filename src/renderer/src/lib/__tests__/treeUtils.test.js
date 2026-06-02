@@ -45,4 +45,10 @@ describe('findLocal', () => {
   it('returns null for empty tree', () => {
     expect(findLocal('anything', [])).toBeNull()
   })
+
+  it('handles nodes with no children property', () => {
+    const flat = [{ name: 'Music' }, { name: 'Travel' }]
+    expect(findLocal('Travel', flat)).toEqual({ name: 'Travel' })
+    expect(findLocal('Jazz', flat)).toBeNull()
+  })
 })

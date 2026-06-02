@@ -22,6 +22,10 @@ describe('countVideos', () => {
     expect(countVideos({ videos: [], playlists: [], sublevels: [] })).toBe(0)
   })
 
+  it('handles node with no videos property', () => {
+    expect(countVideos({ playlists: [], sublevels: [] })).toBe(0)
+  })
+
   it('ignores videos without video_path', () => {
     expect(countVideos({ videos: [{}, { name: 'x' }] })).toBe(0)
   })
@@ -65,6 +69,17 @@ describe('parseNode', () => {
     }
     expect(parseNode(raw).videos).toHaveLength(1)
   })
+
+  it('handles node with no videos property', () => {
+    const raw = { id: 4, name: 'NoVids', playlists: [], sublevels: [] }
+    expect(parseNode(raw).videos).toHaveLength(0)
+    expect(parseNode(raw).video_count).toBe(0)
+  })
+
+  it('returns empty name when name is null and no translations', () => {
+    const raw = { id: 5, name: null, translations: null, videos: [], playlists: [], sublevels: [] }
+    expect(parseNode(raw).name).toBe('')
+  })
 })
 
 describe('buildCategoriesFromSet', () => {
@@ -107,6 +122,19 @@ describe('buildCategoriesFromSet', () => {
     }
     const cats = buildCategoriesFromSet(set)
     expect(cats[0].name).toBe('Relajacion')
+  })
+
+  it('returns empty array when set has no level nor playlists', () => {
+    expect(buildCategoriesFromSet({})).toEqual([])
+  })
+
+  it('filters out nodes with empty name', () => {
+    const set = makeSet([
+      { id: 1, name: '_NULL', videos: [], playlists: [], sublevels: [] },
+      { id: 2, name: 'Valid', videos: [], playlists: [], sublevels: [] },
+    ])
+    const cats = buildCategoriesFromSet(set)
+    expect(cats.map(c => c.id)).toEqual([2])
   })
 
   it('different set produces different categories — España vs Francia', () => {

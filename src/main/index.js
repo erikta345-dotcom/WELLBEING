@@ -25,6 +25,7 @@ app.commandLine.appendSwitch('disable-gpu-memory-buffer-video-frames')
 
 let streamPort = 0
 let mainWindow = null
+let closingConfirmed = false
 let deviceId = null
 
 const DEVICE_ID_PATH = join(app.getPath('userData'), 'device-id.json')
@@ -91,6 +92,12 @@ async function createWindow() {
   })
 
   mainWindow.once('ready-to-show', () => { mainWindow.maximize(); mainWindow.show() })
+
+  mainWindow.on('close', (e) => {
+    if (closingConfirmed) return
+    e.preventDefault()
+    mainWindow.webContents.send('app-close-requested')
+  })
 
   if (isDev) {
     await mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
@@ -225,6 +232,11 @@ ipcMain.handle('save-credentials', (_, { username, password }) => {
 })
 
 ipcMain.handle('quit-app', () => app.quit())
+ipcMain.handle('confirm-close', () => {
+  if (!mainWindow) return
+  closingConfirmed = true
+  mainWindow.destroy()
+})
 
 ipcMain.handle('delete-all-content', async () => {
   try {
