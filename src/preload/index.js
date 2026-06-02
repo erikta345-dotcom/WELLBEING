@@ -29,4 +29,11 @@ contextBridge.exposeInMainWorld('oRoi', {
   savePlaylists:       (userId, playlists) => ipcRenderer.invoke('save-playlists', { userId, playlists }),
   deleteAllContent:    ()           => ipcRenderer.invoke('delete-all-content'),
   quitApp:             ()           => ipcRenderer.invoke('quit-app'),
+  confirmClose:        ()           => ipcRenderer.invoke('confirm-close'),
+  onCloseRequested:    (cb)         => {
+    ipcRenderer.removeAllListeners('app-close-requested')
+    const handler = () => cb()
+    ipcRenderer.on('app-close-requested', handler)
+    return () => ipcRenderer.removeListener('app-close-requested', handler)
+  },
 })

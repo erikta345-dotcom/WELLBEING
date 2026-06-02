@@ -45,6 +45,7 @@ export default function App() {
   const [isPlaying,      setIsPlaying]      = useState(false)
   const [autoRotate,     setAutoRotate]     = useState(true)
   const [confirmStop,    setConfirmStop]    = useState(false)
+  const [confirmQuit,    setConfirmQuit]    = useState(false)
   const [videoTime,      setVideoTime]      = useState({ currentTime: 0, duration: 0 })
   const [favorites,      setFavorites]      = useState(loadFavorites)
   const [showControls,   setShowControls]   = useState(false)
@@ -85,6 +86,7 @@ export default function App() {
   useEffect(() => {
     window.oRoi.getStreamPort().then(setStreamPort)
     window.oRoi.loadCredentials().then(creds => setSavedCreds(creds ?? null))
+    return window.oRoi.onCloseRequested(() => setConfirmQuit(true))
   }, [])
 
   function toggleFavorite(id) {
@@ -320,20 +322,39 @@ export default function App() {
     setCategories([])
   }
 
+  const quitModal = confirmQuit ? (
+    <div className="stop-overlay" role="presentation" onClick={() => setConfirmQuit(false)} onKeyDown={e => { if (e.key === 'Escape') setConfirmQuit(false) }}>
+      <div className="stop-dialog" role="dialog" aria-modal="true" onClick={e => e.stopPropagation()}>
+        <p className="stop-dialog__title">{t('confirm_quit_title')}</p>
+        <div className="stop-dialog__actions">
+          <button type="button" className="stop-btn stop-btn--cancel" onClick={() => setConfirmQuit(false)}>
+            {t('confirm_quit_cancel')}
+          </button>
+          <button type="button" className="stop-btn stop-btn--confirm" onClick={() => window.oRoi.confirmClose()}>
+            {t('confirm_quit_exit')}
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null
+
   if (!user) {
     if (savedCreds === undefined) return null
-    return <LoginScreen onLogin={handleLogin} initialUsername={savedCreds?.username ?? ''} initialPassword={savedCreds?.password ?? ''} />
+    return <>{<LoginScreen onLogin={handleLogin} initialUsername={savedCreds?.username ?? ''} initialPassword={savedCreds?.password ?? ''} />}{quitModal}</>
   }
 
   if (showSubuserPicker) {
     return (
-      <SubuserPicker
-        subusuarios={user.subusuarios ?? []}
-        current={currentSubuser}
-        onSelect={handlePickSubuser}
-        onSkip={handleSkipSubuser}
-        canCancel={currentSubuser !== null}
-      />
+      <>
+        <SubuserPicker
+          subusuarios={user.subusuarios ?? []}
+          current={currentSubuser}
+          onSelect={handlePickSubuser}
+          onSkip={handleSkipSubuser}
+          canCancel={currentSubuser !== null}
+        />
+        {quitModal}
+      </>
     )
   }
 
@@ -481,6 +502,8 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {quitModal}
 
       {(addToPlaylistVideo || addAllVideos) && (
         <AddToPlaylistModal

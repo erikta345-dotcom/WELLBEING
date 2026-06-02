@@ -267,7 +267,13 @@ app.getPath('downloads')  // system downloads folder
 
 ### Dev vs Production Backend
 
-The backend URL is resolved in `src/main/utils.js`. In dev mode (`npm run dev`), `localhost:8080` is used. Set `NODE_ENV=production` for the production URL.
+The backend URL is resolved in `src/main/index.js`:
+
+```js
+const API_BASE = isDev ? 'http://localhost:8080' : 'BACKEND_URL'
+```
+
+`isDev` is `app.isPackaged === false` — Electron sets this automatically. No manual `NODE_ENV` needed. Running `npm run dev` → dev mode → localhost. Running the installed `.exe` built with `npm run dist` → production URL.
 
 ### Debugging
 

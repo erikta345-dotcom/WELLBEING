@@ -68,6 +68,18 @@ describe('t()', () => {
   })
 })
 
+describe('useT outside provider', () => {
+  it('t() returns the key as fallback (default context)', () => {
+    const { result } = renderHook(() => useT())
+    expect(result.current.t('any_key')).toBe('any_key')
+  })
+
+  it('setLang is a no-op outside provider (default context)', () => {
+    const { result } = renderHook(() => useT())
+    expect(() => result.current.setLang('en')).not.toThrow()
+  })
+})
+
 describe('setLang / localStorage', () => {
   beforeEach(() => localStorage.clear())
 
