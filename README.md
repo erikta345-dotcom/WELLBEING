@@ -94,7 +94,9 @@ npm run dev
 
 Starts Electron with hot-reload (Vite HMR). DevTools open automatically.
  
-  - .exe instalado → app.isPackaged = true → isDev = false → usa https://backend.oroi.eu                                                                                                          - npm run dev → app.isPackaged = false → isDev = true → usa localhost:8080 
+  - .exe instalado → app.isPackaged = true → isDev = false → usa https://backend.oroi.eu                                                                                                          - npm run dev → app.
+  
+  isPackaged = false → isDev = true → usa localhost:8080 
 ---
 
 ## Available Scripts
