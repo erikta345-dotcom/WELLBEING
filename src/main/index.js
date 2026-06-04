@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, safeStorage } from 'electron'
+import { app, BrowserWindow, ipcMain, safeStorage, session } from 'electron'
 import { randomUUID } from 'crypto'
 import { join, dirname } from 'path'
 import dotenv from 'dotenv'
@@ -72,7 +72,30 @@ async function ensureMediaFolders() {
 
 // ── Ventana ───────────────────────────────────────────────────────────────────
 
+function applyCSP() {
+  const cdn = process.env.CDN_URL ?? ''
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-eval'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    `img-src 'self' data: http://localhost:* ${cdn}`,
+    "connect-src http://127.0.0.1:* http://localhost:* ws://localhost:* ws://127.0.0.1:*",
+    `media-src http://127.0.0.1:* ${cdn} blob:`,
+  ].join('; ')
+
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    callback({
+      responseHeaders: {
+        ...details.responseHeaders,
+        'Content-Security-Policy': [csp],
+      },
+    })
+  })
+}
+
 async function createWindow() {
+  applyCSP()
   mainWindow = new BrowserWindow({
     width:      1280,
     height:     800,
