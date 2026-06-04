@@ -172,8 +172,8 @@ async function scanFolder(folder, categoryId) {
 const downloadAborts = new Map()
 const activeDownloadMeta = new Map() // videoId → { path, name }
 
-const S3_BUCKET = 'S3_BUCKET_NAME'
-const S3_REGION = 'eu-west-3'
+const S3_BUCKET = process.env.S3_BUCKET
+const S3_REGION = process.env.S3_REGION
 const s3Client  = new S3Client({
   region: S3_REGION,
   credentials: {
@@ -184,7 +184,7 @@ const s3Client  = new S3Client({
 
 // ── API config ────────────────────────────────────────────────────────────────
 
-const API_BASE    = isDev ? 'http://localhost:8080' : 'BACKEND_URL'
+const API_BASE    = isDev ? 'http://localhost:8080' : process.env.BACKEND_URL
 const API_USER_ID = 1
 const API_LANG    = 'es'
 

@@ -16,8 +16,8 @@ Electron desktop application for immersive 360° wellbeing video therapy. Design
 | Icons | Lucide React |
 | Testing | Vitest 4 (dual env: Node + jsdom) |
 | Backend | Laravel/PHP (Docker, separate repo) |
-| CDN | AWS CloudFront (`CDN_DOMAIN`) |
-| Storage | AWS S3 (`S3_BUCKET_NAME`, `eu-west-3`) |
+| CDN | AWS CloudFront |
+| Storage | AWS S3 |
 | Build output | NSIS installer + portable `.exe` (electron-builder) |
 
 ---
@@ -68,6 +68,8 @@ oroi-360/
 git clone https://gitlab.com/interns48/oroi_360-wellbeing.git
 cd oroi_360-wellbeing
 npm install
+cp .env.example .env
+# Fill in .env with the credentials provided by the team
 ```
 
 ---
@@ -79,9 +81,10 @@ npm run dev
 ```
 
 Starts Electron with hot-reload (Vite HMR). DevTools open automatically.
- 
-  - .exe instalado → app.isPackaged = true → isDev = false → usa https://backend.oroi eu                                                                                                          
-  - npm run dev → app.isPackaged = false → isDev = true → usa localhost:8080 
+
+  - `.exe` installed → `app.isPackaged = true` → `isDev = false` → uses `BACKEND_URL` from `.env`
+  - `npm run dev` → `app.isPackaged = false` → `isDev = true` → uses `http://localhost:8080`
+
 ---
 
 ## Available Scripts
@@ -129,7 +132,7 @@ Context isolation and sandbox are enabled. The renderer never touches the filesy
 The main process starts a local HTTP server on a dynamic port:
 
 - `GET /stream?file=<path>` — serves `.oroi` files, skipping the 9-byte `oRoi-2018` prefix, with `Range` header support (seek support).
-- `GET /stream-remote?url=<cdnUrl>` — proxies CloudFront requests, forwarding `Range` headers.
+- `GET /stream-remote?url=<cdnUrl>` — proxies CDN requests, forwarding `Range` headers.
 
 The renderer's `VideoPlayer360.jsx` uses this port via `window.oRoi.getStreamPort()` to build its video `src`.
 
@@ -178,8 +181,6 @@ Playlists are stored as JSON in the same `userData` directory.
 ---
 
 ## Backend API
-
-Base URL: `BACKEND_URL` (dev: `http://localhost:8080`)
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -267,13 +268,9 @@ app.getPath('downloads')  // system downloads folder
 
 ### Dev vs Production Backend
 
-The backend URL is resolved in `src/main/index.js` line 181:
+The backend URL is set via `BACKEND_URL` in `.env`. In dev mode (`npm run dev`), `localhost:8080` is used regardless.
 
-```js
-const API_BASE = isDev ? 'http://localhost:8080' : 'BACKEND_URL'
-```
-
-`isDev` is `app.isPackaged === false` — Electron sets this automatically. No manual `NODE_ENV` needed. Running `npm run dev` → dev mode → localhost. Running the installed `.exe` built with `npm run dist` → production URL.
+`isDev` is `app.isPackaged === false` — Electron sets this automatically. No manual `NODE_ENV` needed.
 
 ### Debugging
 
@@ -301,6 +298,4 @@ const API_BASE = isDev ? 'http://localhost:8080' : 'BACKEND_URL'
 
 ## Key Contacts
 
-- Backend API: `BACKEND_URL`
-- CDN: CloudFront distribution `d6xpyia01b0ek`
 - GitLab: `https://gitlab.com/interns48/oroi_360-wellbeing`
