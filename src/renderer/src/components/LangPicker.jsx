@@ -102,10 +102,12 @@ const btnCls = 'flex items-center justify-center size-11 rounded-full bg-white/[
 
 export default function LangPicker() {
   const { lang, setLang } = useT()
-  const [open, setOpen] = useState(false)
-  const [pos, setPos] = useState({ top: 0, left: 0 })
-  const btnRef = useRef(null)
-  const dropRef = useRef(null)
+  const [open,      setOpen]      = useState(false)
+  const [pos,       setPos]       = useState({ top: 0, left: 0 })
+  const [toastLang, setToastLang] = useState(null)
+  const btnRef      = useRef(null)
+  const dropRef     = useRef(null)
+  const toastTimer  = useRef(null)
 
   function toggle() {
     if (!open && btnRef.current) {
@@ -114,6 +116,17 @@ export default function LangPicker() {
     }
     setOpen(v => !v)
   }
+
+  function handleSelect(code) {
+    if (code === lang) { setOpen(false); return }
+    setLang(code)
+    setOpen(false)
+    clearTimeout(toastTimer.current)
+    setToastLang(LANGS.find(l => l.code === code))
+    toastTimer.current = setTimeout(() => setToastLang(null), 2500)
+  }
+
+  useEffect(() => () => clearTimeout(toastTimer.current), [])
 
   useEffect(() => {
     if (!open) return
@@ -140,7 +153,9 @@ export default function LangPicker() {
         <Flag code={lang} size={22} />
         <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', lineHeight: 1 }}>{lang.toUpperCase()}</span>
       </button>
+
       {open && (
+        /* outer div: handles positioning only — no transform animation here */
         <div
           ref={dropRef}
           style={{
@@ -149,38 +164,77 @@ export default function LangPicker() {
             left: pos.left,
             transform: 'translateX(-100%)',
             zIndex: 200,
-            background: 'rgba(10,20,32,0.97)',
-            border: '1px solid rgba(255,255,255,0.12)',
+          }}
+        >
+          {/* inner div: handles enter animation — no position transforms */}
+          <div style={{
+            background: 'rgba(10,20,32,0.96)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            border: '1px solid rgba(255,255,255,0.13)',
             borderRadius: 10,
             padding: '4px 0',
             minWidth: 160,
-            boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
-          }}
-        >
-          {LANGS.map(l => (
-            <button
-              type="button"
-              key={l.code}
-              onClick={() => { setLang(l.code); setOpen(false) }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                width: '100%',
-                textAlign: 'left',
-                padding: '7px 14px',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: 14,
-                color: l.code === lang ? 'var(--color-primary)' : 'rgba(255,255,255,0.75)',
-                fontWeight: l.code === lang ? 700 : 400,
-              }}
-            >
-              <Flag code={l.code} size={22} />
-              {l.label}
-            </button>
-          ))}
+            boxShadow: '0 12px 40px rgba(0,0,0,0.7)',
+            animation: 'dropdownIn 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
+            transformOrigin: 'top right',
+          }}>
+            {LANGS.map(l => (
+              <button
+                type="button"
+                key={l.code}
+                onClick={() => handleSelect(l.code)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: '7px 14px',
+                  background: 'none',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: 14,
+                  color: l.code === lang ? 'var(--color-primary)' : 'rgba(255,255,255,0.75)',
+                  fontWeight: l.code === lang ? 700 : 400,
+                  transition: 'background 0.12s, color 0.12s',
+                  borderRadius: 6,
+                }}
+                onMouseEnter={e => { if (l.code !== lang) e.currentTarget.style.background = 'rgba(255,255,255,0.06)' }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'none' }}
+              >
+                <Flag code={l.code} size={22} />
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {toastLang && (
+        <div style={{
+          position: 'fixed',
+          top: pos.top + 6,
+          right: 16,
+          zIndex: 300,
+          background: 'rgba(10,20,32,0.96)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+          border: '1px solid rgba(255,255,255,0.13)',
+          borderRadius: 10,
+          padding: '9px 16px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 9,
+          color: '#fff',
+          fontSize: 14,
+          fontWeight: 600,
+          pointerEvents: 'none',
+          boxShadow: '0 6px 24px rgba(0,0,0,0.55)',
+          animation: 'langToast 2.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        }}>
+          <Flag code={toastLang.code} size={20} />
+          {toastLang.label}
         </div>
       )}
     </>

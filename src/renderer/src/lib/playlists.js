@@ -28,6 +28,15 @@ export function removeVideoFromPlaylist(playlists, playlistId, path) {
   )
 }
 
+export function removeVideoFromAllPlaylists(playlists, path) {
+  return playlists.map(p => ({ ...p, videos: p.videos.filter(v => v.path !== path) }))
+}
+
+export function removeVideosFromAllPlaylists(playlists, paths) {
+  const set = new Set(paths)
+  return playlists.map(p => ({ ...p, videos: p.videos.filter(v => !set.has(v.path)) }))
+}
+
 export function reorderPlaylistVideo(playlists, playlistId, fromIndex, toIndex) {
   if (fromIndex === toIndex) return playlists
   return playlists.map(p => {

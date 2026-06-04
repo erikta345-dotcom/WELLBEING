@@ -275,7 +275,7 @@ export default function App() {
   async function handleLogin(userData, creds) {
     if (creds) setSavedCreds(creds)
     applyBranding(userData.company)
-    window.oRoi.setCurrentUser(userData.id)
+    await window.oRoi.setCurrentUser(userData.id)
     if (userData.set) {
       const apiCats = buildCategoriesFromSet(userData.set)
       if (apiCats.length > 0) setCategories(apiCats)
@@ -320,6 +320,14 @@ export default function App() {
     playlistUserIdRef.current = null
     setUser(null)
     setCategories([])
+    setNavStack([])
+    setShowDownloaded(false)
+    setCurrentVideo(null)
+    setIsPlaying(false)
+    setActivePlaylistId(null)
+    setPlaylistIndex(0)
+    setShowQueue(false)
+    setConfirmStop(false)
   }
 
   const quitModal = confirmQuit ? (

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useT } from '@/lib/i18n'
 import PlaylistManager from './PlaylistManager'
+import { removeVideoFromAllPlaylists, removeVideosFromAllPlaylists } from '@/lib/playlists'
 
 const EMPTY_CATEGORIES = []
 const EMPTY_PLAYLISTS  = []
@@ -58,7 +59,9 @@ export default function DownloadedList({ onPlay, categories = EMPTY_CATEGORIES, 
   async function deleteAll() {
     setConfirmAll(false)
     setDeletingAll(true)
-    await Promise.allSettled(completedVideos.map(v => window.oRoi.deleteDownloaded(v.path)))
+    const paths = completedVideos.map(v => v.path)
+    await Promise.allSettled(paths.map(p => window.oRoi.deleteDownloaded(p)))
+    onPlaylistsChange?.(prev => removeVideosFromAllPlaylists(prev, paths))
     await refresh()
     setDeletingAll(false)
   }
@@ -71,6 +74,7 @@ export default function DownloadedList({ onPlay, categories = EMPTY_CATEGORIES, 
       const result = await window.oRoi.deleteDownloaded(v.path)
       if (result?.ok === false) throw new Error(result.error)
       setVideos(prev => prev.filter(x => x.path !== v.path))
+      onPlaylistsChange?.(prev => removeVideoFromAllPlaylists(prev, v.path))
       clearTimeout(deleteToastTimer.current)
       setDeleteToast(t('dl_deleted_toast', { name: v.name }))
       deleteToastTimer.current = setTimeout(() => setDeleteToast(null), 2800)
