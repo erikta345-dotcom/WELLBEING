@@ -267,7 +267,7 @@ app.getPath('downloads')  // system downloads folder
 
 ### Dev vs Production Backend
 
-The backend URL is resolved in `src/main/index.js`:
+The backend URL is resolved in `src/main/index.js` line 181:
 
 ```js
 const API_BASE = isDev ? 'http://localhost:8080' : 'BACKEND_URL'
