@@ -7,8 +7,6 @@ import { readdir, stat, mkdir, unlink, open, rm } from 'fs/promises'
 import { exec } from 'child_process'
 import { createStreamServer, closeStreamsForPath } from './streamServer.js'
 import { sanitizeName, localNow, sendParticipantStats, sendSessionStats } from './utils.js'
-import { S3Client, GetObjectCommand } from 'removed'
-import { getSignedUrl } from 'removed'
 
 const isDev = !app.isPackaged
 dotenv.config({
@@ -167,20 +165,8 @@ async function scanFolder(folder, categoryId) {
   }
 }
 
-// ── S3 config ────────────────────────────────────────────────────────────────
-
 const downloadAborts = new Map()
-const activeDownloadMeta = new Map() // videoId → { path, name }
-
-const S3_BUCKET = process.env.S3_BUCKET
-const S3_REGION = process.env.S3_REGION
-const s3Client  = new S3Client({
-  region: S3_REGION,
-  credentials: {
-    accessKeyId:     process.env.AWS_KEY     ?? '',
-    secretAccessKey: process.env.AWS_SECRET ?? '',
-  },
-})
+const activeDownloadMeta = new Map()
 
 // ── API config ────────────────────────────────────────────────────────────────
 
@@ -290,16 +276,6 @@ ipcMain.handle('api-login', async (_, { username, password, language }) => {
   }
 })
 
-//  Conecttion to the S3 server with credentials
-ipcMain.handle('s3-get-url', async (_, key) => {
-  try {
-    const cmd = new GetObjectCommand({ Bucket: S3_BUCKET, Key: key })
-    return await getSignedUrl(s3Client, cmd, { expiresIn: 3600 })
-  } catch (e) {
-    console.error('[S3] presign error:', e.message)
-    return null
-  }
-})
 
 // Categorías raíz (solo WB: las que tienen campo level)
 ipcMain.handle('api-get-categories', async () => {

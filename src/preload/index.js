@@ -9,8 +9,7 @@ contextBridge.exposeInMainWorld('oRoi', {
   apiGetCategories:    ()           => ipcRenderer.invoke('api-get-categories'),
   apiGetSubcategories: (levelId)    => ipcRenderer.invoke('api-get-subcategories', levelId),
   apiGetVideos:        (categoryId) => ipcRenderer.invoke('api-get-videos', categoryId),
-  s3GetUrl:            (key)        => ipcRenderer.invoke('s3-get-url', key),
-  downloadVideo:       (params)     => ipcRenderer.invoke('download-video', params),
+downloadVideo:       (params)     => ipcRenderer.invoke('download-video', params),
   cancelDownload:      (videoId)    => ipcRenderer.invoke('abort-download', videoId),
   getActiveDownloads:  ()           => ipcRenderer.invoke('get-active-downloads'),
   onDownloadProgress:  (cb)         => {

@@ -16,8 +16,6 @@ Electron desktop application for immersive 360° wellbeing video therapy. Design
 | Icons | Lucide React |
 | Testing | Vitest 4 (dual env: Node + jsdom) |
 | Backend | Laravel/PHP (Docker, separate repo) |
-| CDN | AWS CloudFront |
-| Storage | AWS S3 |
 | Build output | NSIS installer + portable `.exe` (electron-builder) |
 
 ---
@@ -152,7 +150,6 @@ All renderer→main communication goes through `window.oRoi.*` (defined in `prel
 | `abortDownload(id)` | `abort-download` | Cancel in-progress download |
 | `deleteDownloaded(id)` | `delete-downloaded` | Remove `.oroi` file |
 | `listAllDownloaded()` | `list-all-downloaded` | Scan media folder |
-| `getS3Url(key)` | `s3-get-url` | Generate S3 presigned URL |
 | `recordSession(d)` | `api-record-session` | Start analytics session |
 | `updateSession(d)` | `api-update-session` | End analytics session |
 | `recordParticipant(d)` | `api-record-participant` | Log watch time |
